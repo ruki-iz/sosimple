@@ -384,8 +384,12 @@
         .char-counter.visible { height: 16px; opacity: 1; }
         .char-counter.warning { color: var(--text-warning); }
         .char-counter.danger { color: var(--text-danger); font-weight: 600; }
-        /* ряд под полем: «время» и «+» — ровно по трети ширины, между ними —
-           кнопки правки текста (как в тулбаре редактирования карточки) */
+        /* ряд под полем: три ровные трети — «время», средний слот, «+».
+           Средний слот переключается по содержимому поля ТОЛЬКО в
+           обёртке (1.16.6): пусто — микрофон, с текстом — кнопки правки
+           текста (как в тулбаре редактирования карточки). В браузере
+           слота-свапа нет (1.16.7): тултулы с «Вставить» видны всегда,
+           ряд не дёргается при начале ввода */
         .input-buttons { display: flex; gap: 6px; margin-top: 10px; align-items: stretch; }
         .input-tools {
             flex: 1 1 0;
@@ -476,6 +480,92 @@
         /* пока открыто окно установки дедлайна, «+» приглушён — активная
            кнопка одна (окно относится к «времени»); это состояние, не hover */
         body:has(#deadlineModal.active) #addBtn { color: var(--text-muted); }
+        /* микрофон голосового ввода (1.14.0): треть ряда «время/+» на
+           пустом поле (1.16.6), в стиле соседей; показывается только
+           при наличии моста */
+        #voiceBtn {
+            flex: 1 1 0;
+            min-width: 0;
+            padding: 0;
+            min-height: 30px;
+            background-color: var(--bg-btn);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-input);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #voiceBtn svg { display: block; }
+        @media (hover: hover) {
+            #voiceBtn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+        }
+        #voiceBtn:active { border-color: var(--accent-primary); color: var(--accent-primary); }
+        /* запланированное голосом (1.14.1, замена чипов): кнопка в формате
+           «Добавить задачу на: …» из окна дедлайна — тап добавляет задачу
+           с распознанным сроком/повтором; снятие срока — перекидка фразы
+           без него или очистка поля */
+        #voiceAddBtn {
+            width: 100%;
+            margin-top: 8px;
+            background: var(--bg-btn);
+            border: 1px solid var(--border-input);
+            color: var(--accent-primary);
+        }
+        #voiceAddBtn:hover { border-color: var(--accent-primary); }
+        #voiceAddBtn .deadline-time { font-size: 13px; font-weight: 500; opacity: 0.9; }
+        /* относительное время / правило повтора — ЦЕЛИКОМ на второй строке
+           кнопки, как у «Добавить задачу на: …» в окне дедлайна */
+        #voiceAddBtn .deadline-extra {
+            display: block;
+            margin-top: 2px;
+            font-size: 13px;
+            font-weight: 500;
+            opacity: 0.9;
+            white-space: nowrap;
+        }
+        /* подсказка голосового ввода в настройках (1.14.2): разворачиваемый
+           блок с фразами парсера; видна только в обёртке APK */
+        .settings-group.voice-help-group { display: block; }
+        .voice-help-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+            background: none;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 14px;
+            text-align: left;
+        }
+        /* CHEVRON_SVG смотрит вверх: закрытый блок — стрелка вниз (180°),
+           открытый — вверх (0°) */
+        .voice-help-header svg { color: var(--text-muted); transform: rotate(180deg); transition: transform 0.2s; }
+        .voice-help-group.open .voice-help-header svg { transform: rotate(0deg); }
+        .voice-help-body { margin-top: 10px; }
+        .voice-help-row { margin-bottom: 10px; }
+        .voice-help-cat {
+            display: block;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+        .voice-help-phrases { display: flex; flex-wrap: wrap; gap: 4px; }
+        .voice-help-phrases span {
+            font-size: 12px;
+            line-height: 1;
+            padding: 4px 8px;
+            border-radius: 10px;
+            background-color: var(--bg-task);
+            border: 1px solid var(--border-input);
+            color: var(--text-secondary);
+        }
+        .voice-help-note { font-size: 12px; color: var(--text-muted); }
         ul { list-style-type: none; padding: 0; margin: 0; }
         li {
             background-color: var(--bg-task);
@@ -583,6 +673,17 @@
             margin-bottom: 0 !important;
             overflow: hidden;
         }
+        /* открепление (1.14.3): клон схлопывается — fade + height, без
+           горизонтального сдвига li.removing (задача не «уходит», а
+           сдувается на месте, как при сворачивании секции «Дальше») */
+        li.clone-collapse {
+            opacity: 0 !important;
+            max-height: 0 !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            margin-bottom: 0 !important;
+            overflow: hidden;
+        }
         li.appearing { animation: slideIn 0.4s ease, highlightNew 1.5s ease; }
         @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes highlightNew { 0%, 25% { background-color: var(--bg-highlight-new); } 100% { background-color: var(--bg-task); } }
@@ -663,6 +764,12 @@
             z-index: 3000;
         }
         .drag-ghost.drag-blocked {
+            /* тревожная раскраска — СПЕЦИАЛЬНО (уточнение пользователя 1.13.5:
+               «красная рамка и фон там где нельзя — это было специально,
+               надо сделать там где нет тоже»): красный призрак = бросить
+               здесь нельзя. Красят её ВСЕ запрещённые зоны: панели дедлайнов
+               / закреплённых (dragover панелей) и блок создания новой задачи
+               (input-block dragover, 1.13.4) */
             background-color: var(--bg-task-overdue);
             border-color: var(--text-danger);
         }
@@ -698,15 +805,10 @@
         /* близкий дедлайн (менее суток): фон карточки — как у обычной задачи,
            акцент только на чипе дедлайна */
         li.urgent .deadline-display { color: var(--text-warning); font-weight: 600; }
-        /* напоминание наступило: не «просрочено», а мягкая пульсация акцентом */
-        li.reminder-due { background-color: var(--accent-primary-bg); animation: reminderPulse 2.4s ease-in-out infinite; }
-        @keyframes reminderPulse {
-            0%, 100% { background-color: var(--accent-primary-bg); }
-            50% { background-color: var(--accent-primary-bg-hover); }
-        }
-        /* иконка перед «Наступило» — на левой границе текста задачи
-           (паддинг чипа 8px сдвигал её вправо; фон чипа прозрачен) */
-        li.reminder-due .deadline-display { color: var(--accent-primary); font-weight: 600; background-color: transparent; padding-left: 0; }
+        /* напоминание наступило: пульса карточки больше нет (1.16.9, была
+           серой с 1.13.1); чип — точно в стиле просроченных: красный текст
+           на розовой плашке (фон плашки — в .deadline-display.reminder-due) */
+        li.reminder-due .deadline-display { color: var(--text-danger); font-weight: 600; }
         .task-content { flex: 1; min-width: 0; margin: 0; }
         .task-text {
             word-break: break-word;
@@ -1015,6 +1117,7 @@
         }
         .deadline-display:hover { background-color: var(--accent-primary-bg-hover); }
         .deadline-display.overdue { background-color: var(--accent-danger-bg); }
+        .deadline-display.reminder-due { background-color: var(--accent-danger-bg); }
         .deadline-display.urgent { background-color: var(--accent-warning-bg); }
         .deadline-icon { font-size: 14px; display: inline-flex; align-items: center; }
         .task-actions { display: flex; gap: 3px; align-items: center; margin-left: auto; margin-right: -9px; }
@@ -1261,10 +1364,13 @@ font-size: 14px;
             background-color: var(--accent-primary-bg);
             color: var(--accent-primary);
         }
-        /* статус батарейного исключения: ограничена — тревожный цвет,
-           без ограничений — зелёный */
-        #phoneBatteryStatus:not(.battery-ok) { color: var(--text-danger); }
-        #phoneBatteryStatus.battery-ok { color: var(--text-success); }
+        /* статус разрешений НА КНОПКАХ (1.16.0): зелёная подпись и рамка =
+           разрешено/без ограничений; базовая серая подпись — нет данных
+           или ограничено (кнопка выглядит как обычная, нажми и исправь) */
+        .phone-buttons .modal-btn-outline.phone-btn-ok {
+            color: var(--text-success);
+            border-color: var(--text-success);
+        }
         .settings-danger { border-top: 1px solid var(--border-danger); padding-top: 15px; margin-top: 5px; }
         .settings-sync { border-top: 1px solid var(--border-backup); padding-top: 15px; margin-top: 5px; flex-direction: column; align-items: stretch; }
         .sync-status { font-size: 11px; color: var(--text-muted); margin: 4px 0 8px 0; min-height: 14px; }
@@ -1783,7 +1889,17 @@ font-size: 14px;
         .cal-day-clear:hover { background: var(--accent-primary-bg); color: var(--accent-primary); }
         #emptyPanel .empty-msg { margin: 8px 0; }
         .tasks-calendar { padding: 0 6px 8px 6px; }
-        .cal-title { font-size: 14px; color: var(--text-primary); min-width: 108px; text-align: center; user-select: none; -webkit-user-select: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+        /* диапазон дат в шапке — две половины-кнопки: тап по левой листает
+           назад, по правой вперёд. Прежде это был один span без своего
+           tap-highlight: на телефоне при тапе системной подсветкой
+           вспыхивали ОБЕ даты сразу, какой бы половины ни касались (1.15.1) */
+        .cal-title { font-size: 14px; color: var(--text-primary); min-width: 108px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .cal-title-half { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 4px; transition: background-color 0.2s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+        /* нажатая половина подсвечивается только на таче: на десктопе
+           половина уже представлена стрелкой через sim-hover */
+        @media (hover: none) {
+            .cal-title-half:active { background: var(--accent-primary-bg); }
+        }
         /* половины заголовка — продолжение кнопок ‹/›: левая листает назад,
            правая вперёд (цель кнопок больше) */
         /* на узких экранах заголовку диапазона разрешаем сжиматься (многоточие),
@@ -1909,7 +2025,7 @@ font-size: 14px;
             border-top: 1px dashed var(--border-default);
             -webkit-tap-highlight-color: transparent;
             touch-action: manipulation;
-            transition: color 0.2s, background-color 0.2s;
+            transition: color 0.2s, background-color 0.2s, padding-bottom 0.2s;
         }
         .far-divider:hover { color: var(--text-secondary); }
         /* свёрнуто — стрелка вниз (секция развернётся вниз), развернуто — вправо */
@@ -1918,12 +2034,21 @@ font-size: 14px;
         .far-divider::after { content: '▾'; margin-left: 6px; font-size: 10px; }
         .far-divider.open::after { content: '▴'; }
         .far-collapsed .far-divider { padding-bottom: 0; margin-bottom: 1px; }
+        /* развёрнуто (1.14.5): «воздух» под «Свернуть» = пустоте под
+           «Дальше ещё N» (там паддинг 0 + отступ 1 + паддинг панели 10 =
+           11px; здесь 9 + отступ 2 = те же 11px); изменение паддинга
+           сглажено transition'ом выше */
+        .far-divider.open { padding-bottom: 9px; }
         .far-divider.flash { animation: farFlash 1.6s ease; }
         @keyframes farFlash {
             0%, 60% { color: var(--accent-primary); background-color: var(--accent-primary-bg); }
             100% { color: var(--text-muted); background-color: transparent; }
         }
-        .far-collapsed .far-task { display: none; }
+        /* скрытие дальних карточек — пер-карточным классом far-hidden,
+           которым управляет applyFarSectionState: так сворачивание можно
+           анимировать (max-height по карточкам), а мгновенные пути
+           (старт страницы, пересборки) ставят тот же класс (1.14.3) */
+        li.far-hidden { display: none; }
         @media (hover: none) {
             .far-divider:hover { color: var(--text-muted); }
         }
@@ -2144,7 +2269,7 @@ font-size: 14px;
             .cal-day-clear:hover { background: transparent; color: var(--text-secondary); }
             .cal-cell.has-tasks:hover:not(.selected) { background: transparent; }
             .deadline-display:hover { background-color: var(--accent-primary-bg); }
-            li.reminder-due .deadline-display:hover { background-color: transparent; }
+            li.reminder-due .deadline-display:hover { background-color: var(--accent-danger-bg); }
             li.overdue .deadline-display:hover { background-color: var(--accent-danger-bg); }
             li.urgent .deadline-display:hover { background-color: var(--accent-warning-bg); }
             li.completed .deadline-display:hover { background-color: transparent; }
@@ -2240,9 +2365,20 @@ font-size: 14px;
             <div class="char-counter" id="taskInputCounter"></div>
             <div class="input-buttons" id="inputButtons">
                 <button id="addDeadlineBtn"></button>
-                <div class="input-tools" id="inputTools"></div>
+                <!-- средний слот ряда (1.16.6): на пустом поле — микрофон
+                     голосового ввода (1.14.0, системный диалог через мост,
+                     только в обёртке), с текстом его сменяют кнопки правки;
+                     в браузере микрофона нет — тултулы видны всегда
+                     (1.16.7). Переключает updateInputRowMode — до её
+                     первого вызова тултулы скрыты (поле грузится пустым) -->
+                <button id="voiceBtn" style="display: none;"></button>
+                <div class="input-tools" id="inputTools" style="display: none;"></div>
                 <button id="addBtn" class="inactive"></button>
             </div>
+            <!-- запланированное голосом: кнопка в формате «Добавить задачу
+                 на: …» из окна дедлайна (1.14.1, замена чипов) — тап
+                 добавляет задачу с распознанным сроком/повтором -->
+            <button id="voiceAddBtn" class="modal-btn" style="display: none;"></button>
         </div>
     </div>
 
@@ -2263,7 +2399,7 @@ font-size: 14px;
         <button class="calendar-nav-btn" id="calTasksToday" tabindex="-1">•</button>
         <div class="cal-nav-range">
             <button class="calendar-nav-btn" id="calTasksPrev" tabindex="-1" aria-label="Неделей раньше"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7v10"/><path d="M19 12H6"/><path d="M11 7L6 12l5 5"/></svg></button>
-            <span class="cal-title" id="calTasksTitle"></span>
+            <span class="cal-title" id="calTasksTitle"><span class="cal-title-half" id="calTasksTitleStart"></span><span class="cal-title-half" id="calTasksTitleEnd"></span></span>
             <button class="calendar-nav-btn" id="calTasksNext" tabindex="-1" aria-label="Неделей позже"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7v10"/><path d="M5 12h13"/><path d="M13 7l5 5-5 5"/></svg></button>
         </div>
         <button class="calendar-nav-btn cal-future-btn" id="calFutureRepeats" tabindex="-1" aria-label="Будущие повторы"><svg width="20" height="20" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
@@ -2489,6 +2625,16 @@ font-size: 14px;
                 </div>
                 <input type="checkbox" id="settingSearchWhileTyping">
             </div>
+            <!-- подсказка голосового ввода (1.14.2): какие фразы понимает
+                 парсер дат/повторов; разворачиваемый блок, виден только
+                 в обёртке APK — в браузере микрофона нет -->
+            <div class="settings-group voice-help-group" id="voiceHelpGroup" style="display: none;">
+                <button type="button" class="voice-help-header" id="voiceHelpToggle" aria-expanded="false">
+                    <span class="voice-help-chevron" id="voiceHelpChevron"></span>
+                    <span id="voiceHelpTitle">Фразы для голосового ввода</span>
+                </button>
+                <div class="voice-help-body" id="voiceHelpBody" style="display: none;"></div>
+            </div>
 
             <div class="settings-section-title" id="settingsSectionReminders">Напоминания</div>
             <div class="settings-group deadline-alert-setting">
@@ -2504,7 +2650,10 @@ font-size: 14px;
                     <option value="180" id="deadlineAlert3hours">3 часа</option>
                 </select>
             </div>
-            <div class="settings-group collapse-setting">
+            <!-- телефонные напоминания (1.16.10): в браузере смысла нет —
+                 пуши живут только в обёртке; группы скрыты по умолчанию,
+                 bridge-блок DOMContentLoaded показывает их в обёртке -->
+            <div class="settings-group collapse-setting" id="phoneRemindDeadlinesGroup" style="display: none;">
                 <div>
                     <label for="settingPhoneRemindDeadlines" id="phoneRemindDeadlinesLabel">Напоминания о дедлайнах</label>
                     <div class="settings-hint" id="phoneRemindDeadlinesHint">Уведомление на телефоне за указанное число минут до срока (работает и при закрытом приложении)</div>
@@ -2514,7 +2663,7 @@ font-size: 14px;
                     <input type="text" id="settingPhoneRemindDeadlinesMin" inputmode="numeric" pattern="[0-9]*" maxlength="5" enterkeyhint="done">
                 </div>
             </div>
-            <div class="settings-group collapse-setting">
+            <div class="settings-group collapse-setting" id="phoneRemindRepeatsGroup" style="display: none;">
                 <div>
                     <label for="settingPhoneRemindRepeats" id="phoneRemindRepeatsLabel">Напоминания о повторах</label>
                     <div class="settings-hint" id="phoneRemindRepeatsHint">Уведомление на телефоне за указанное число минут до слота повторяющейся задачи</div>
@@ -2524,21 +2673,13 @@ font-size: 14px;
                     <input type="text" id="settingPhoneRemindRepeatsMin" inputmode="numeric" pattern="[0-9]*" maxlength="5" enterkeyhint="done">
                 </div>
             </div>
-            <div class="settings-group settings-phone" id="phoneSection" style="display: none;">
-                <label id="phoneSectionLabel">Разрешения Android</label>
-                <div class="settings-hint" id="phoneSectionHint">напоминания приходят и при закрытом приложении; если пуш не пришёл — проверьте, что уведомления разрешены и батарея не ограничивает приложение</div>
-                <div class="phone-buttons">
-                    <button type="button" class="modal-btn-outline" id="phoneNotifBtn">Уведомления</button>
-                    <button type="button" class="modal-btn-outline" id="phoneBatteryBtn">Батарея: без ограничений</button>
-                </div>
-                <!-- текущее состояние батарейного исключения (мост APK):
-                     прямой системный запрос — пустой no-op, если исключение
-                     уже дано, поэтому кнопка могла выглядеть мёртвой -->
-                <div class="settings-hint" id="phoneBatteryStatus" style="display: none;"></div>
-            </div>
+            <!-- автоподтверждение (1.16.0): перенесено из «Разрешений Android»
+                 в «Напоминания» — оно про поведение напоминаний, не про
+                 разрешения; переименовано в «повторов» (автоподтвердить
+                 можно только повторяющуюся задачу) -->
             <div class="settings-group">
                 <div>
-                    <label for="settingAutoConfirm" id="autoConfirmLabel">Автоподтверждение напоминаний</label>
+                    <label for="settingAutoConfirm" id="autoConfirmLabel">Автоподтверждение повторов</label>
                     <div class="settings-hint" id="autoConfirmHint">по наступлении срока переносить на следующую дату</div>
                 </div>
                 <select id="settingAutoConfirm">
@@ -2546,6 +2687,17 @@ font-size: 14px;
                     <option value="ontime" id="autoConfirmOnTime">В момент срока</option>
                     <option value="endofday" id="autoConfirmEndOfDay">В конце дня</option>
                 </select>
+            </div>
+            <div class="settings-group settings-phone" id="phoneSection" style="display: none;">
+                <label id="phoneSectionLabel">Разрешения Android</label>
+                <div class="phone-buttons">
+                    <button type="button" class="modal-btn-outline" id="phoneNotifBtn">Уведомления</button>
+                    <button type="button" class="modal-btn-outline" id="phoneBatteryBtn">Батарея</button>
+                </div>
+                <!-- статус разрешений (1.16.0) — НА САМИХ кнопках: зелёная
+                     подпись с галкой = разрешено/без ограничений
+                     (updatePhoneButtons); прежняя серая подсказка и
+                     отдельная зелёная строка статуса убраны как очевидные -->
             </div>
 
             <!-- виджет рабочего стола (1.12.0): настройки локальны на
@@ -2559,6 +2711,15 @@ font-size: 14px;
                     <option value="1" id="widgetUpcoming1">1 день</option>
                     <option value="3" id="widgetUpcoming3">3 дня</option>
                     <option value="7" id="widgetUpcoming7">7 дней</option>
+                    <option value="999" id="widgetUpcomingAll">Все</option>
+                </select>
+            </div>
+            <div class="settings-group" id="widgetFontGroup" style="display: none;">
+                <label for="settingWidgetFont" id="widgetFontLabel">Размер шрифта</label>
+                <select id="settingWidgetFont">
+                    <option value="11" id="widgetFontSmall">Мелкий</option>
+                    <option value="13" id="widgetFontNormal">Обычный</option>
+                    <option value="15" id="widgetFontLarge">Крупный</option>
                 </select>
             </div>
             <div class="settings-group" id="widgetTodayFirstGroup" style="display: none;">
@@ -2637,6 +2798,10 @@ font-size: 14px;
         const taskInput = document.getElementById('taskInput');
         const addBtn = document.getElementById('addBtn');
         const addDeadlineBtn = document.getElementById('addDeadlineBtn');
+        // голосовой ввод задачи (1.14.0): кнопка в ряду «время/+» и кнопка
+        // «Добавить задачу на: …» с распознанным сроком под ней (1.14.1)
+        const voiceBtn = document.getElementById('voiceBtn');
+        const voiceAddBtn = document.getElementById('voiceAddBtn');
         const taskList = document.getElementById('taskList');
         const emptyMsg = document.getElementById('emptyMsg');
         const headerDate = document.getElementById('headerDate');
@@ -2759,10 +2924,13 @@ const settingPhoneRemindRepeatsMin = document.getElementById('settingPhoneRemind
         let activeColorFilter = null;
         let completedColorFilter = null;
         let calWeekOffset = 0; // сдвиг бегущего окна календаря в неделях
-        let calTitleLeftHalf = null; // какая половина заголовка под курсором (mousemove/desktop) — синхронизация курсора с доступностью «назад»
         let calWindowStart = null; // стартовая дата текущего окна
         let calendarDayFilter = null;
-        let expandedTasks = new WeakSet();       // развёрнутые свёрнутые-задачи (слабые ссылки)
+        // развёрнутые свёрнутые-задачи — ПО ID, не по узлам: пересборки
+        // списка (облачное обновление ~через секунду после правки, правка
+        // сама заменяет span текста) создают новые узлы, и WeakSet по узлам
+        // молча терял раскрытие — задача сама сворачивалась (1.16.2)
+        const expandedTaskIds = new Set();
         let resizeTimer = null;                  // дебаунс обработчика resize
         // потолок длины задачи: не настраивается (решать за пользователя,
         // какая длина нужна, не стоит) — защита от случайных гигантских вставок
@@ -2832,6 +3000,8 @@ const settingPhoneRemindRepeatsMin = document.getElementById('settingPhoneRemind
         // иконка под 16px (круг r=9 и короткие стрелки — не растянутый
         // через CSS CLOCK_SVG, тот живёт в карточках и чипах на 1em)
         const SET_TIME_SVG = '<svg width="16px" height="16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7.5 12 12 15.2 13.6"></polyline></svg>';
+        // микрофон голосового ввода (1.14.0) — та же конвенция ряда 16px/2.5
+        const MIC_SVG = '<svg width="16px" height="16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>';
         const TRASH_SVG = '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
         const TRASH_SVG_HEADER = '<svg width="20px" height="20px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
         const SETTINGS_SVG_HEADER = '<svg width="20px" height="20px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>';
@@ -2906,6 +3076,9 @@ const settingPhoneRemindRepeatsMin = document.getElementById('settingPhoneRemind
                 widgetUpcomingLabel: 'Показывать задачи на следующие дни',
                 widgetUpcoming0: 'Не показывать', widgetUpcoming1: '1 день',
                 widgetUpcoming3: '3 дня', widgetUpcoming7: '7 дней',
+                widgetUpcomingAll: 'Все',
+                widgetFontLabel: 'Размер шрифта',
+                widgetFontSmall: 'Мелкий', widgetFontNormal: 'Обычный', widgetFontLarge: 'Крупный',
                 widgetTodayFirstLabel: 'Сначала задачи на сегодня',
                 widgetTodayFirstHint: 'закреплённые обычно сверху; включите, чтобы сегодняшние стояли выше закреплённых',
                 theme: 'Тема оформления',
@@ -2922,7 +3095,7 @@ const settingPhoneRemindRepeatsMin = document.getElementById('settingPhoneRemind
                 selectAll: 'Выделить всё', deselect: 'Снять выделение', copy: 'Копировать', copyAll: 'Копировать всё', copySelection: 'Копировать выделенное', paste: 'Вставить', pasteDenied: 'Нет доступа к буферу — разрешите или нажмите Ctrl+V', pasteEmpty: 'В буфере нет текста',
                 phoneRemindDeadlines: 'Напоминания о дедлайнах', phoneRemindDeadlinesHint: 'Уведомление на телефоне за указанное число минут до срока (работает и при закрытом приложении)',
                 phoneRemindRepeats: 'Напоминания о повторах', phoneRemindRepeatsHint: 'Уведомление на телефоне за указанное число минут до слота повторяющейся задачи',
-                phoneSectionLabel: 'Разрешения Android', phoneSectionHint: 'напоминания приходят и при закрытом приложении; если пуш не пришёл — проверьте, что уведомления разрешены и батарея не ограничивает приложение', phoneNotifBtn: 'Уведомления', phoneBatteryBtn: 'Батарея: без ограничений', phoneBatteryOk: 'Батарея: без ограничений ✓', phoneBatteryLimited: 'Батарея: ограничена — приложение может засыпать',
+                phoneSectionLabel: 'Разрешения Android', phoneNotifBtn: 'Уведомления', phoneNotifOk: 'Уведомления: разрешены ✓', phoneBatteryBtn: 'Батарея', phoneBatteryOk: 'Батарея: без ограничений ✓',
                 cancelEditWarn: 'Изменения удалятся через:',
                 taskInfo: 'Информация о задаче',
                 clearAll: 'Очистить всё', clearSelection: 'Стереть выделенное',
@@ -2940,7 +3113,7 @@ const settingPhoneRemindRepeatsMin = document.getElementById('settingPhoneRemind
                 hourAgoShort: 'ч.', minAgoShort: 'мин.', atPreposition: 'в',
                 lastConfirm: 'Последнее подтверждение', missedLabel: 'Пропущено:', missedShort: 'пропущено',
                 timeOne: 'раз', timeFew: 'раза', timeMany: 'раз',
-                autoConfirm: 'Автоподтверждение напоминаний',
+                autoConfirm: 'Автоподтверждение повторов',
                 autoConfirmHint: 'по наступлении срока переносить на следующую дату',
                 autoConfirmOff: 'Выключено', autoConfirmOnTime: 'В момент срока',
                 autoConfirmEndOfDay: 'В конце дня',
@@ -2998,6 +3171,15 @@ const settingPhoneRemindRepeatsMin = document.getElementById('settingPhoneRemind
                 justNow: 'только что', minAgo: 'мин назад', hoursAgo: 'ч назад', yesterday: 'вчера', daysAgo: 'дн назад',
                 minShort: 'мин', hoursShort: 'ч', daysShort: 'дн.', lessMinute: 'менее минуты',
                 setDeadline: 'Установить время', openCalendar: 'Открыть календарь',
+                voicePrompt: 'Продиктуйте задачу', voiceFailed: 'Не удалось распознать речь',
+                voiceUnavailable: 'Голосовой ввод недоступен', voiceBtnAria: 'Голосовой ввод задачи',
+                voiceHelpTitle: 'Фразы для голосового ввода',
+                voiceHelpCatDeadline: 'Дедлайн', voiceHelpCatTime: 'Время', voiceHelpCatRepeat: 'Повтор', voiceHelpCatExample: 'Целиком',
+                voiceHelpDeadline: 'сегодня|завтра|послезавтра|в пятницу|в следующую пятницу|25 ноября|25.11|через 2 часа|через 30 минут|через неделю|на следующей неделе',
+                voiceHelpTime: 'в 18:00|в 18|в 8 утра|в 6 вечера|в 3 ночи|в полдень|в полночь',
+                voiceHelpRepeat: 'каждый день|каждую неделю|каждый месяц|каждый год|по будням|по выходным|раз в 3 дня|по понедельникам|каждую среду',
+                voiceHelpExamples: 'Купить молоко завтра в 18:00|Тренировка по понедельникам в 19:00|Оплатить счета 25 ноября|Позвонить через 2 часа',
+                voiceHelpNote: 'Время без дня — сегодня (если прошло — завтра); без времени — 23:59 выбранного дня. Даты в самом тексте тоже распознаются — снять можно, продиктовав фразу заново без даты.',
                 deadlineAlertLabel: 'Уведомление в заголовке вкладки',
                 deadlineAlertHint: 'Оставшееся время',
                 deadlineAlertOff: 'Выключено',
@@ -3049,6 +3231,9 @@ hideFarTasksHint: 'Задачи с дедлайном дальше указан�
                 widgetUpcomingLabel: 'Show tasks for upcoming days',
                 widgetUpcoming0: 'Off', widgetUpcoming1: '1 day',
                 widgetUpcoming3: '3 days', widgetUpcoming7: '7 days',
+                widgetUpcomingAll: 'All',
+                widgetFontLabel: 'Font size',
+                widgetFontSmall: 'Small', widgetFontNormal: 'Normal', widgetFontLarge: 'Large',
                 widgetTodayFirstLabel: 'Today tasks first',
                 widgetTodayFirstHint: 'pinned usually go first; enable to put today\'s tasks above pinned',
                 theme: 'Theme',
@@ -3065,7 +3250,7 @@ hideFarTasksHint: 'Задачи с дедлайном дальше указан�
                 selectAll: 'Select all', deselect: 'Deselect', copy: 'Copy', copyAll: 'Copy all', copySelection: 'Copy selection', paste: 'Paste', pasteDenied: 'No clipboard access — allow it or press Ctrl+V', pasteEmpty: 'No text in the clipboard',
                 phoneRemindDeadlines: 'Deadline reminders', phoneRemindDeadlinesHint: 'Phone notification the set number of minutes before the due time (works with the app closed)',
                 phoneRemindRepeats: 'Repeat reminders', phoneRemindRepeatsHint: 'Phone notification the set number of minutes before a repeat slot',
-                phoneSectionLabel: 'Android permissions', phoneSectionHint: 'reminders arrive even when the app is closed; if a push did not arrive — check that notifications are allowed and the battery is not restricting the app', phoneNotifBtn: 'Notifications', phoneBatteryBtn: 'Battery: unrestricted', phoneBatteryOk: 'Battery: unrestricted ✓', phoneBatteryLimited: 'Battery: restricted — the app may sleep',
+                phoneSectionLabel: 'Android permissions', phoneNotifBtn: 'Notifications', phoneNotifOk: 'Notifications: allowed ✓', phoneBatteryBtn: 'Battery', phoneBatteryOk: 'Battery: unrestricted ✓',
                 cancelEditWarn: 'Changes will be deleted in:',
                 taskInfo: 'Task info',
                 clearAll: 'Clear all', clearSelection: 'Delete selection',
@@ -3083,7 +3268,7 @@ hideFarTasksHint: 'Задачи с дедлайном дальше указан�
                 hourAgoShort: 'h', minAgoShort: 'min', atPreposition: 'at',
                 lastConfirm: 'Last confirmed', missedLabel: 'Missed:', missedShort: 'missed',
                 timeOne: 'time', timeFew: 'times', timeMany: 'times',
-                autoConfirm: 'Auto-confirm reminders',
+                autoConfirm: 'Auto-confirm repeats',
                 autoConfirmHint: 'when due, move to the next date',
                 autoConfirmOff: 'Off', autoConfirmOnTime: 'When due',
                 autoConfirmEndOfDay: 'At end of day',
@@ -3141,6 +3326,15 @@ hideFarTasksHint: 'Задачи с дедлайном дальше указан�
                 justNow: 'just now', minAgo: 'min ago', hoursAgo: 'h ago', yesterday: 'yesterday', daysAgo: 'days ago',
                 minShort: 'min', hoursShort: 'h', daysShort: 'd', lessMinute: 'less than a minute',
                 setDeadline: 'Set time', openCalendar: 'Open calendar',
+                voicePrompt: 'Dictate a task', voiceFailed: 'Could not recognize speech',
+                voiceUnavailable: 'Voice input unavailable', voiceBtnAria: 'Voice task input',
+                voiceHelpTitle: 'Phrases for voice input',
+                voiceHelpCatDeadline: 'Deadline', voiceHelpCatTime: 'Time', voiceHelpCatRepeat: 'Repeat', voiceHelpCatExample: 'Full phrase',
+                voiceHelpDeadline: 'today|tomorrow|on friday|next friday|25 november|in 2 hours|in 30 minutes|in a week|next week',
+                voiceHelpTime: 'at 18:00|at 6pm|at 9 am|at noon|at midnight',
+                voiceHelpRepeat: 'every day|every week|every month|every year|on weekdays|on weekends|every 3 days|every monday',
+                voiceHelpExamples: 'Buy milk tomorrow at 6pm|Workout every monday at 7pm|Pay bills on november 25|Call back in 2 hours',
+                voiceHelpNote: 'A time without a day means today (tomorrow if it has passed); no time means 23:59 of that day. Dates inside the text are recognized too — re-dictate the phrase without the date to drop one.',
                 deadlineAlertLabel: 'Tab title notification',
                 deadlineAlertHint: 'Time remaining',
                 deadlineAlertOff: 'Disabled',
@@ -3221,6 +3415,7 @@ theme: 'system',
             // виджет рабочего стола (1.12.0): локальные настройки устройства,
             // в облако не уходят (cloudSettingsForCloud), как тема/напоминания
             widgetUpcomingDays: 3,
+            widgetFontSize: 13,
             widgetTodayFirst: false
 };
         let appSettings = { ...defaultSettings };
@@ -3914,6 +4109,13 @@ theme: 'system',
                 exitEdit();
                 if (newText === '' || newText === originalText) {
                     textarea.replaceWith(createTaskTextSpan(originalText));
+                    // закрытие правки — тоже сохранение (1.12.2): за время
+                    // правки другой saveTasks мог пересобрать массив, и
+                    // ранний выход без saveTasks оставлял задачу выкинутой
+                    // из myTasks → syncLocalDiff стирал её документ в облаке.
+                    // fresh (1.12.3): перенос нетекстовых полей, изменённых
+                    // в облаке за время правки
+                    saveTasks(freshTaskEntry(li.dataset.id));
                     return;
                 }
                 textarea.replaceWith(createTaskTextSpan(newText));
@@ -3934,7 +4136,7 @@ theme: 'system',
                     }
                 }
                 syncPinnedClones();
-                saveTasks();
+                saveTasks(freshTaskEntry(li.dataset.id));
                 updateCollapseState();
                 applySearch();
             }
@@ -3944,6 +4146,9 @@ theme: 'system',
                 saved = true;
                 exitEdit();
                 textarea.replaceWith(createTaskTextSpan(originalText));
+                // закрытие правки — сохранение (1.12.2); fresh — слияние
+                // нетекстовых полей, изменённых в облаке за время правки (1.12.3)
+                saveTasks(freshTaskEntry(li.dataset.id));
                 updateCollapseState();
             }
 
@@ -4505,6 +4710,41 @@ theme: 'system',
             return t('lessMinute');
         }
 
+        // содержимое подсказки голосового ввода: группы фраз из словаря
+        // (разделитель «|»), пересобирается при смене языка
+        function renderVoiceHelp() {
+            const body = document.getElementById('voiceHelpBody');
+            if (!body) return;
+            const rows = [
+                { cat: t('voiceHelpCatDeadline'), items: t('voiceHelpDeadline') },
+                { cat: t('voiceHelpCatTime'), items: t('voiceHelpTime') },
+                { cat: t('voiceHelpCatRepeat'), items: t('voiceHelpRepeat') },
+                { cat: t('voiceHelpCatExample'), items: t('voiceHelpExamples') }
+            ];
+            body.innerHTML = '';
+            rows.forEach(function(row) {
+                const wrap = document.createElement('div');
+                wrap.className = 'voice-help-row';
+                const cat = document.createElement('span');
+                cat.className = 'voice-help-cat';
+                cat.textContent = row.cat;
+                const list = document.createElement('div');
+                list.className = 'voice-help-phrases';
+                String(row.items).split('|').forEach(function(item) {
+                    const s = document.createElement('span');
+                    s.textContent = item.trim();
+                    list.appendChild(s);
+                });
+                wrap.appendChild(cat);
+                wrap.appendChild(list);
+                body.appendChild(wrap);
+            });
+            const note = document.createElement('div');
+            note.className = 'voice-help-note';
+            note.textContent = t('voiceHelpNote');
+            body.appendChild(note);
+        }
+
         function applyLanguage() {
             const lang = currentLang();
             document.documentElement.lang = lang;
@@ -4513,6 +4753,10 @@ theme: 'system',
             emptyMsg.textContent = t('emptyList');
             // подсказки (title) убраны — только aria-label для скринридеров
             addDeadlineBtn.setAttribute('aria-label', t('setDeadline'));
+            voiceBtn.setAttribute('aria-label', t('voiceBtnAria'));
+            // кнопка запланированного голосом: подпись пересобирается
+            // под текущий язык
+            updateVoiceAddBtn();
             inputToolButtons.refreshTitles();
             setIconLabel(completedBtn, t('completedTitle'));
             setIconLabel(trashBtn, t('trashTitle'));
@@ -4566,11 +4810,7 @@ theme: 'system',
             document.getElementById('phoneRemindRepeatsLabel').textContent = t('phoneRemindRepeats');
             document.getElementById('phoneRemindRepeatsHint').textContent = t('phoneRemindRepeatsHint');
             document.getElementById('phoneSectionLabel').textContent = t('phoneSectionLabel');
-            document.getElementById('phoneSectionHint').textContent = t('phoneSectionHint');
-            document.getElementById('phoneNotifBtn').textContent = t('phoneNotifBtn');
-            document.getElementById('phoneBatteryBtn').textContent = t('phoneBatteryBtn');
-            // статус батареи — по текущему состоянию, а не по словарю
-            updateBatteryStatus();
+            updatePhoneButtons();
         setIconLabel(document.getElementById('calRowsMinus'), t('calRowsLess'));
         document.getElementById('calFutureRepeats').setAttribute('aria-label', t('calFutureRepeats'));
         setIconLabel(document.getElementById('calRowsPlus'), t('calRowsMore'));
@@ -4635,6 +4875,11 @@ theme: 'system',
             document.getElementById('widgetUpcoming1').textContent = t('widgetUpcoming1');
             document.getElementById('widgetUpcoming3').textContent = t('widgetUpcoming3');
             document.getElementById('widgetUpcoming7').textContent = t('widgetUpcoming7');
+            document.getElementById('widgetUpcomingAll').textContent = t('widgetUpcomingAll');
+            document.getElementById('widgetFontLabel').textContent = t('widgetFontLabel');
+            document.getElementById('widgetFontSmall').textContent = t('widgetFontSmall');
+            document.getElementById('widgetFontNormal').textContent = t('widgetFontNormal');
+            document.getElementById('widgetFontLarge').textContent = t('widgetFontLarge');
             document.getElementById('widgetTodayFirstLabel').textContent = t('widgetTodayFirstLabel');
             document.getElementById('widgetTodayFirstHint').textContent = t('widgetTodayFirstHint');
             document.querySelector('#completedModal h3').innerHTML = `${t('completedTitle')} (<span id="completedModalCount">${completedList.children.length}</span>)`;
@@ -4659,6 +4904,8 @@ theme: 'system',
             document.getElementById('hideFarTasksHint').textContent = t('hideFarTasksHint');
             document.getElementById('searchWhileTypingLabel').textContent = t('searchWhileTypingLabel');
             document.getElementById('searchWhileTypingHint').textContent = t('searchWhileTypingHint');
+            document.getElementById('voiceHelpTitle').textContent = t('voiceHelpTitle');
+            renderVoiceHelp();
             document.getElementById('newTasksLabel').textContent = t('newTasks');
             updateNewTaskPositionBtn();
             document.getElementById('deadlineAlertLabel').textContent = t('deadlineAlertLabel');
@@ -4783,10 +5030,14 @@ theme: 'system',
                     const clampRemindMinutes = v => { const n = parseInt(v); return isNaN(n) ? 10 : Math.max(0, Math.min(10080, n)); };
                     appSettings.phoneRemindDeadlinesMin = clampRemindMinutes(appSettings.phoneRemindDeadlinesMin);
                     appSettings.phoneRemindRepeatsMin = clampRemindMinutes(appSettings.phoneRemindRepeatsMin);
-                    // виджет: горизонт «дальше» только из набора селекта,
+                    // виджет: горизонт «дальше» только из набора селекта
+                    // (999 = «Все», 1.13.0), шрифт — из своего набора,
                     // чекбокс — строго булев
-                    if ([0, 1, 3, 7].indexOf(parseInt(appSettings.widgetUpcomingDays)) === -1) {
+                    if ([0, 1, 3, 7, 999].indexOf(parseInt(appSettings.widgetUpcomingDays)) === -1) {
                         appSettings.widgetUpcomingDays = 3;
+                    }
+                    if ([11, 13, 15].indexOf(parseInt(appSettings.widgetFontSize)) === -1) {
+                        appSettings.widgetFontSize = 13;
                     }
                     appSettings.widgetTodayFirst = appSettings.widgetTodayFirst === true;
                 }
@@ -4869,12 +5120,13 @@ theme: 'system',
             settingPhoneRemindRepeats.checked = appSettings.phoneRemindRepeats !== false;
             settingPhoneRemindRepeatsMin.value = String(appSettings.phoneRemindRepeatsMin);
             settingWidgetUpcoming.value = String(appSettings.widgetUpcomingDays);
+            settingWidgetFont.value = String(appSettings.widgetFontSize);
             settingWidgetTodayFirst.checked = appSettings.widgetTodayFirst === true;
             settingBlockNav.value = appSettings.blockNavMode || 'floating';
             updateNewTaskPositionBtn();
-            // статус батарейного исключения на момент открытия настроек:
-            // мог измениться в системном окне после прошлого визита
-            updateBatteryStatus();
+            // статусы разрешений на момент открытия настроек:
+            // могли измениться в системном окне после прошлого визита
+            updatePhoneButtons();
             settingsModal.classList.add('active');
             // при открытии прокрутка всегда сверху
             settingsModal.querySelector('.modal-scroll').scrollTop = 0;
@@ -4956,7 +5208,9 @@ theme: 'system',
                 updateAddButton();
                 updateCharCounter(taskInput, document.getElementById('taskInputCounter'));
                 pendingDeadline = null;
+                pendingRepeat = null;
                 updatePendingDeadlineButton();
+                updateVoiceAddBtn();
                 stopTitleBlinking();
                 // diff против тени удалит из облака все задачи и корзину,
                 // иначе применённое с другого устройства вернётся обратно
@@ -4971,7 +5225,6 @@ theme: 'system',
         function checkDeadlineAlerts() {
             const threshold = appSettings.deadlineAlertMinutes || 0;
             const now = new Date();
-            // наступившие напоминания сигналят всегда, даже при выключенных уведомлениях
             const dueReminders = [];
             let hasOverdue = false;
             let nearestAlert = null;
@@ -4996,7 +5249,10 @@ theme: 'system',
                     nearestAlert = { minutes: minutesLeft };
                 }
             });
-            if (dueReminders.length > 0) {
+            // наступившие повторы мигают только при включённом «Уведомлении
+            // в заголовке вкладки» (1.16.10 — раньше мигали всегда, даже
+            // при «Выключено», что выглядело как игнор настройки)
+            if (dueReminders.length > 0 && threshold > 0) {
                 const label = dueReminders[0] + (dueReminders.length > 1 ? ' +' + (dueReminders.length - 1) : '');
                 startTitleBlinking('⏰ ' + label);
             } else if (hasOverdue && threshold > 0) {
@@ -5042,18 +5298,27 @@ theme: 'system',
         //  Инициализация приложения
         // ====================================================================
 
-        // статус батарейного исключения (1.10.10): прямой системный запрос —
-        // пустой no-op, если исключение уже дано (кнопка «Батарея» выглядела
-        // мёртвой). Мост сообщает текущее состояние; в браузере секции нет
-        // и метод не существует — тихий выход
-        function updateBatteryStatus() {
-            const el = document.getElementById('phoneBatteryStatus');
-            if (!el || !window.AppNative || typeof AppNative.isIgnoringBatteryOptimizations !== 'function') return;
-            let ok = false;
-            try { ok = AppNative.isIgnoringBatteryOptimizations() === true; } catch (e) { return; }
-            el.textContent = t(ok ? 'phoneBatteryOk' : 'phoneBatteryLimited');
-            el.style.display = '';
-            el.classList.toggle('battery-ok', ok);
+        // статусы разрешений Android НА САМИХ КНОПКАХ (1.16.0, раньше была
+        // отдельная зелёная строка статуса 1.10.10): зелёная подпись с галкой
+        // = разрешено/без ограничений, обычная — нет. В браузере секции нет —
+        // тихий выход; метод notificationsGranted может отсутствовать в
+        // старой обёртке — тогда кнопка остаётся с базовой подписью
+        function updatePhoneButtons() {
+            if (!window.AppNative) return;
+            const notifBtn = document.getElementById('phoneNotifBtn');
+            const batBtn = document.getElementById('phoneBatteryBtn');
+            if (!notifBtn || !batBtn) return;
+            let notifOk = null;
+            if (typeof AppNative.notificationsGranted === 'function') {
+                try { notifOk = AppNative.notificationsGranted() === true; } catch (e) { notifOk = null; }
+            }
+            notifBtn.textContent = notifOk === true ? t('phoneNotifOk') : t('phoneNotifBtn');
+            notifBtn.classList.toggle('phone-btn-ok', notifOk === true);
+            if (typeof AppNative.isIgnoringBatteryOptimizations !== 'function') return;
+            let batOk = false;
+            try { batOk = AppNative.isIgnoringBatteryOptimizations() === true; } catch (e) { return; }
+            batBtn.textContent = batOk ? t('phoneBatteryOk') : t('phoneBatteryBtn');
+            batBtn.classList.toggle('phone-btn-ok', batOk);
         }
 
         document.addEventListener('DOMContentLoaded', function() {
@@ -5099,17 +5364,32 @@ theme: 'system',
                     // статус обновится после возврата из системного окна:
                     // таймер заморожен, пока активность за диалогом, и
                     // сработает сразу после onResume
-                    setTimeout(updateBatteryStatus, 1500);
+                    setTimeout(updatePhoneButtons, 1500);
                 });
-                updateBatteryStatus();
+                updatePhoneButtons();
                 // настройки виджета рабочего стола (1.12.0) — тоже только
                 // в обёртке: в браузере виджета нет
                 document.getElementById('settingsSectionWidget').style.display = '';
                 document.getElementById('widgetUpcomingGroup').style.display = '';
+                document.getElementById('widgetFontGroup').style.display = '';
                 document.getElementById('widgetTodayFirstGroup').style.display = '';
+                // подсказка голосового ввода — тоже только в обёртке
+                document.getElementById('voiceHelpGroup').style.display = '';
+                // телефонные напоминания о дедлайнах/повторах (1.16.10):
+                // в браузере скрыты — пуши делает только обёртка
+                document.getElementById('phoneRemindDeadlinesGroup').style.display = '';
+                document.getElementById('phoneRemindRepeatsGroup').style.display = '';
                 document.getElementById('settingWidgetUpcoming').addEventListener('change', function() {
                     const n = parseInt(this.value);
-                    appSettings.widgetUpcomingDays = [0, 1, 3, 7].includes(n) ? n : 3;
+                    appSettings.widgetUpcomingDays = [0, 1, 3, 7, 999].includes(n) ? n : 3;
+                    saveSettings();
+                    sendWidgetData();
+                });
+                // размер шрифта виджета (1.13.0): провайдер подгоняет под него
+                // высоту строки — мелкий шрифт = больше строк в виджете
+                document.getElementById('settingWidgetFont').addEventListener('change', function() {
+                    const n = parseInt(this.value);
+                    appSettings.widgetFontSize = [11, 13, 15].includes(n) ? n : 13;
                     saveSettings();
                     sendWidgetData();
                 });
@@ -5119,11 +5399,19 @@ theme: 'system',
                     sendWidgetData();
                 });
             }
+            // голосовой ввод задачи (1.14.0): системный диалог распознавания
+            // речи через мост — кнопка живёт только в обёртке; в браузере её
+            // нет (в Firefox SpeechRecognition отсутствует вовсе, web-вариант
+            // не нужен — решено с пользователем). Видимость микрофона и
+            // кнопок правки в среднем слоте ряда считает updateInputRowMode
+            updateInputRowMode();
         });
 
         function initStaticIcons() {
             updatePendingDeadlineButton();
             document.getElementById('addBtn').innerHTML = PLUS_SVG;
+            voiceBtn.innerHTML = MIC_SVG;
+            document.getElementById('voiceHelpChevron').innerHTML = CHEVRON_SVG;
             document.getElementById('trashBtn').innerHTML = TRASH_SVG_HEADER;
             document.getElementById('settingsBtn').innerHTML = SETTINGS_SVG_HEADER;
             document.getElementById('searchBtn').innerHTML = SEARCH_SVG;
@@ -5158,6 +5446,11 @@ theme: 'system',
         function resetTaskInput() {
             taskInput.value = '';
             inputLastText = '';
+            // текст стёрт целиком (Esc) — запланированное голосом снимаем
+            // тоже: иначе срок «молча» прилип бы к следующей задаче
+            pendingDeadline = null;
+            pendingRepeat = null;
+            updateVoiceAddBtn();
             autoResizeTextarea();
             updateAddButton();
             updateDeadlineButtonState();
@@ -5175,6 +5468,13 @@ theme: 'system',
                 this.value = inputLastText;
             }
             inputLastText = this.value;
+            // голос запланировал срок/повтор, а текст стёрт вручную — снимаем
+            // staging вместе с пустым полем
+            if (this.value.trim() === '' && (pendingDeadline || pendingRepeat)) {
+                pendingDeadline = null;
+                pendingRepeat = null;
+                updateVoiceAddBtn();
+            }
             autoResizeTextarea();
             updateAddButton();
             updateDeadlineButtonState();
@@ -5293,6 +5593,23 @@ theme: 'system',
         function updateAddButton() {
             if (taskInput.value.trim() === '' || taskInput.value.length > getMaxTaskLength()) addBtn.classList.add('inactive');
             else addBtn.classList.remove('inactive');
+            // средний слот ряда следует за текстом (1.16.6, свап — в обёртке)
+            updateInputRowMode();
+        }
+
+        // средний слот ряда кнопок под полем (1.16.6): на пустом поле —
+        // микрофон голосового ввода, с текстом — кнопки правки
+        // (выделить/копировать/очистить). Вызывается из updateAddButton —
+        // она уже стоит во всех точках изменения текста (ввод, вставка,
+        // голос, «+», Esc). Свап ТОЛЬКО в обёртке (1.16.7): в браузере
+        // тултулы видны всегда, как до 1.16.6 — иначе на пустом поле
+        // пропадала «Вставить», а при начале ввода ряд дёргался
+        // (пополам → трети)
+        function updateInputRowMode() {
+            const hasText = taskInput.value.trim() !== '';
+            const voiceAvailable = !!(window.AppNative && typeof AppNative.startVoiceInput === 'function');
+            voiceBtn.style.display = (voiceAvailable && !hasText) ? '' : 'none';
+            inputTools.style.display = (voiceAvailable && !hasText) ? 'none' : '';
         }
 
         function updateDeadlineButtonState() {
@@ -5306,7 +5623,23 @@ theme: 'system',
             currentEditingTask = null;
             modalTitle.dataset.key = 'deadlineTitle';
             modalTitle.textContent = t('deadlineTitle');
-            openDeadlineModal(null, null);
+            // голос запланировал срок (1.14.0) — окно открывается НА нём:
+            // «Добавить задачу на: …» покажет запланированные дату и повтор
+            openDeadlineModal(null, pendingDeadline);
+        });
+        voiceBtn.addEventListener('click', function() {
+            try {
+                AppNative.startVoiceInput(localeStr(), t('voicePrompt'));
+            } catch (e) {
+                showAlert(t('voiceUnavailable'), 'error');
+            }
+        });
+        // кнопка «Добавить задачу на: …» с распознанным сроком: тот же
+        // addTask, что у «+»/Enter (pendingDeadline/pendingRepeat уже
+        // запланированы) — подпись показывает, ЧТО добавится
+        voiceAddBtn.addEventListener('click', function() {
+            if (addBtn.classList.contains('inactive')) { focusTaskInput(); return; }
+            addTask();
         });
 
         saveDeadlineBtn.addEventListener('click', saveDeadline);
@@ -5415,6 +5748,15 @@ theme: 'system',
             saveSettings();
             applyTypingSearch();
         });
+        // подсказка голосового ввода: сворачиваемый блок фраз парсера
+        document.getElementById('voiceHelpToggle').addEventListener('click', function() {
+            const group = document.getElementById('voiceHelpGroup');
+            const body = document.getElementById('voiceHelpBody');
+            const open = !group.classList.contains('open');
+            group.classList.toggle('open', open);
+            body.style.display = open ? '' : 'none';
+            this.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
 
         // ====================================================================
         //  Слушатели настроек
@@ -5431,7 +5773,7 @@ theme: 'system',
             appSettings.collapseActiveTasks = this.checked;
             saveSettings();
             updateCollapseSettingUI();
-            expandedTasks = new WeakSet();
+            expandedTaskIds.clear();
             updateCollapseState();
         });
         settingCollapseHeight.addEventListener('focus', function() {
@@ -5458,7 +5800,7 @@ theme: 'system',
             appSettings.collapseHeightPx = val;
             saveSettings();
             if (appSettings.collapseActiveTasks) {
-                expandedTasks = new WeakSet();
+                expandedTaskIds.clear();
                 updateCollapseState();
             }
         });
@@ -5917,7 +6259,24 @@ theme: 'system',
                 closePicker();
             });
 
-            window.addEventListener('scroll', closePicker, {
+            // закрывать на скролл, но только ЖИВОЙ — пользователь водит пальцем,
+            // колесом, полосой прокрутки или клавишами. Завершение отсчёта
+            // выполнения/удаления ДРУГОЙ задачи ужимает страницу, браузер
+            // клампит scrollY — это тоже событие scroll, и пикер закрывался
+            // сам через пару секунд (1.13.2). Программные подскроллы (фокус
+            // задачи, scrollIntoView, ensureScrollRoom) без ввода пикер не
+            // закрывают: открывали через тап — тап считает только touch/колесо
+            let lastScrollInput = 0;
+            const armScrollInput = () => { lastScrollInput = Date.now(); };
+            ['touchstart', 'touchmove', 'wheel', 'pointerdown'].forEach(ev => {
+                window.addEventListener(ev, armScrollInput, { capture: true, passive: true, signal: controller.signal });
+            });
+            window.addEventListener('keydown', function(e) {
+                if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].indexOf(e.key) !== -1) armScrollInput();
+            }, { capture: true, signal: controller.signal });
+            window.addEventListener('scroll', function() {
+                if (Date.now() - lastScrollInput < 1000) closePicker();
+            }, {
                 capture: true,
                 passive: true,
                 signal: controller.signal
@@ -6220,17 +6579,22 @@ theme: 'system',
             if (calWeekOffset < minOffset) calWeekOffset = minOffset;
             // «назад» неактивна (серая), когда глубже в прошлое листать некуда
             document.getElementById('calTasksPrev').disabled = calWeekOffset <= minOffset;
-            // курсор заголовка синхронизируется с доступностью ‹: окно могло
+            // курсор половин синхронизируется с доступностью ‹: окно могло
             // сдвинуться без движения мыши (кнопки/клавиатура) — иначе рука
-            // оставалась над мёртвой половиной до первого mousemove
-            document.getElementById('calTasksTitle').style.cursor =
-                (calTitleLeftHalf === true && document.getElementById('calTasksPrev').disabled) ? 'default' : 'pointer';
+            // оставалась над мёртвой половиной до первого mousemove (1.10.26)
+            document.getElementById('calTasksTitleStart').style.cursor =
+                document.getElementById('calTasksPrev').disabled ? 'default' : 'pointer';
+            document.getElementById('calTasksTitleEnd').style.cursor = 'pointer';
             start.setDate(start.getDate() - dow - weeksBack * 7 + calWeekOffset * 7);
             calWindowStart = new Date(start);
             const end = new Date(start); end.setDate(end.getDate() + rows * 7 - 1); end.setHours(23, 59, 59, 999);
             const fmt = { day: 'numeric', month: 'short' };
-            document.getElementById('calTasksTitle').textContent =
-                start.toLocaleDateString(locale, fmt) + ' – ' + end.toLocaleDateString(locale, fmt);
+            // состав строки прежний: «начало – конец», тире в правой половине.
+            // Пробел перед тире — НЕРАЗРЫВНЫЙ (\u00A0): половины — флекс-боксы,
+            // обычный пробел в начале строки бокса схлопывается и диапазон
+            // слипается в «30 нояб.– 13 дек.» (1.15.2)
+            document.getElementById('calTasksTitleStart').textContent = start.toLocaleDateString(locale, fmt);
+            document.getElementById('calTasksTitleEnd').textContent = '\u00A0– ' + end.toLocaleDateString(locale, fmt);
             // кнопка «к текущей неделе» видна, только если текущей недели нет в окне
             // (место резервируется через visibility, чтобы стрелки не прыгали)
             const weekSunday = new Date(weekStart); weekSunday.setDate(weekSunday.getDate() + 6);
@@ -6705,12 +7069,12 @@ theme: 'system',
                 renderTasksCalendar();
             });
             // половины заголовка диапазона — продолжение ‹/›: левая листает
-            // назад, правая вперёд (цель кнопок больше)
-            document.getElementById('calTasksTitle').addEventListener('click', e => {
-                const r = e.currentTarget.getBoundingClientRect();
-                if (e.clientX - r.left < r.width / 2) document.getElementById('calTasksPrev').click();
-                else document.getElementById('calTasksNext').click();
-            });
+            // назад, правая вперёд; теперь это отдельные половины-кнопки
+            // (1.15.1) — тап подсвечивает только нажатую половину
+            document.getElementById('calTasksTitleStart').addEventListener('click', () =>
+                document.getElementById('calTasksPrev').click());
+            document.getElementById('calTasksTitleEnd').addEventListener('click', () =>
+                document.getElementById('calTasksNext').click());
             // наведение на половину заголовка подсвечивает соответствующую
             // стрелку, как будто курсор на самой кнопке (десктоп)
             if (!isTouchDevice) {
@@ -6722,14 +7086,8 @@ theme: 'system',
                     const left = e.clientX - r.left < r.width / 2;
                     calTitlePrev.classList.toggle('sim-hover', left && !calTitlePrev.disabled);
                     calTitleNext.classList.toggle('sim-hover', !left && !calTitleNext.disabled);
-                    // курсор отражает доступность направления: назад некуда —
-                    // левая половина не кликабельна, рука вводит в заблуждение
-                    // (1.10.26, скриншот с рукой над «16 нояб.» при неактивной ‹)
-                    calTitleLeftHalf = left;
-                    calTitle.style.cursor = (left && calTitlePrev.disabled) ? 'default' : 'pointer';
                 });
                 calTitle.addEventListener('mouseleave', () => {
-                    calTitleLeftHalf = null;
                     calTitlePrev.classList.remove('sim-hover');
                     calTitleNext.classList.remove('sim-hover');
                 });
@@ -7075,6 +7433,11 @@ theme: 'system',
                         updateDropIndicator(null, null);
                     } else {
                         setBlockedHighlight(false);
+                        // dropEffect ПЕРЕЗАДАЁТСЯ явно: он липкий в рамках
+                        // dataTransfer — после запрещённой зоны (input, дедлайн)
+                        // без этого оставался 'none' и над валидной панелью
+                        // горел запретный курсор (1.13.4)
+                        e.dataTransfer.dropEffect = 'move';
                     }
                     return;
                 }
@@ -7192,6 +7555,29 @@ theme: 'system',
             });
             });
 
+            // блок создания новой задачи: бросать сюда нельзя, и курсор НЕ
+            // должен выглядеть как «можно бросить». У наших драгов есть
+            // text/plain — над текстовым полем Chromium нативно показывал
+            // разрешённый текст-дроп, хотя бросок ничего не делает
+            // (1.13.4). Только для ВНУТРЕННИХ драгов: перенос чужого текста
+            // в поле снаружи не блокируем
+            const inputBlock = document.querySelector('.input-container');
+            inputBlock.addEventListener('dragover', function(e) {
+                if (!draggedElement && !draggedPinnedClone) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'none';
+                setBlockedHighlight(true);
+            });
+            inputBlock.addEventListener('dragleave', function(e) {
+                if (!draggedElement && !draggedPinnedClone) return;
+                if (e.relatedTarget && inputBlock.contains(e.relatedTarget)) return;
+                setBlockedHighlight(false);
+            });
+            inputBlock.addEventListener('drop', function(e) {
+                if (!draggedElement && !draggedPinnedClone) return;
+                e.preventDefault();
+            });
+
             taskList.addEventListener('dragend', function() {
                 stopAutoScroll();
                 if (dragGhost) {
@@ -7212,6 +7598,22 @@ theme: 'system',
             let draggedPinnedClone = null;
             let pinnedDragGhost = null;
             const pinnedDragOffsets = { x: 0, y: 0 };
+            // общая уборка завершённого драга. Вызывается ИЗ delegated-dragend
+            // на pinnedList, И напрямую из dragend на самом узле: если источник
+            // пересобрали посреди драга (syncPinnedClones/loadTasks), узел
+            // оторван от DOM и событие не всплывает к pinnedList — прямой
+            // слушатель на нём всё равно сработает, призрак не зависнет
+            function endPinnedDrag() {
+                if (pinnedDragGhost) {
+                    pinnedDragGhost.remove();
+                    pinnedDragGhost = null;
+                }
+                if (draggedPinnedClone) {
+                    draggedPinnedClone.classList.remove('dragging');
+                    draggedPinnedClone = null;
+                }
+                updateDropIndicator(null, null);
+            }
 
             pinnedList.addEventListener('dragstart', function(e) {
                 const li = e.target.closest('li');
@@ -7219,6 +7621,9 @@ theme: 'system',
                 if (li.querySelector('.task-color-picker')) { e.preventDefault(); return; }
                 draggedPinnedClone = li;
                 window.__pinStart = (window.__pinStart || 0) + 1;
+                // страховка от пересборки списка посреди драга (см. syncPinnedClones):
+                // dragend на самом узле срабатывает даже если узел оторван от DOM
+                li.addEventListener('dragend', endPinnedDrag, { once: true });
                 if (isTouchDevice) {
                     e.dataTransfer.effectAllowed = 'move';
                     e.dataTransfer.setData('text/plain', '');
@@ -7259,6 +7664,14 @@ theme: 'system',
             pinnedList.addEventListener('drop', function(e) {
                 e.preventDefault();
                 if (!draggedPinnedClone) return;
+                // источник пересобрали посреди драга — узел оторван от DOM:
+                // вставка оторванного узла даст дубль рядом со свежей копией
+                // с тем же id. Подменяем на живую копию, если она есть
+                if (!draggedPinnedClone.isConnected) {
+                    const fresh = pinnedList.querySelector('li.clone-task[data-id="' + CSS.escape(draggedPinnedClone.dataset.id || '') + '"]');
+                    if (!fresh) { endPinnedDrag(); return; }
+                    draggedPinnedClone = fresh;
+                }
                 const targetWithIndicator = pinnedList.querySelector('.drag-over-top');
                 const dropAtEnd = targetWithIndicator && targetWithIndicator.dataset.dropAtEnd === 'true';
                 document.querySelectorAll('.drag-over-top').forEach(el => {
@@ -7275,15 +7688,7 @@ theme: 'system',
             });
 
             pinnedList.addEventListener('dragend', function() {
-                if (pinnedDragGhost) {
-                    pinnedDragGhost.remove();
-                    pinnedDragGhost = null;
-                }
-                if (draggedPinnedClone) {
-                    draggedPinnedClone.classList.remove('dragging');
-                    draggedPinnedClone = null;
-                }
-                updateDropIndicator(null, null);
+                endPinnedDrag();
             });
 
             completedList.addEventListener('click', function(e) {
@@ -7447,13 +7852,28 @@ theme: 'system',
             }
         }
 
+        // положить могильный камень в корзину (1.12.2): запись с тем же id
+        // ЗАМЕНЯЕТСЯ на месте, а не добавляется второй копией. Повторное
+        // удаление одной и той же задачи реально: гонка «удалил на телефоне —
+        // задача ожила на другом устройстве (LWW) — удалил снова» давала
+        // несколько камней с разными deletedAt — корзина задваивалась и
+        // шла не по дате удаления
+        function addTrashEntry(td) {
+            if (!td) return;
+            if (td.id) {
+                const idx = trashTasks.findIndex(t => t && t.id === td.id);
+                if (idx !== -1) { trashTasks[idx] = td; return; }
+            }
+            trashTasks.unshift(td);
+        }
+
         function handleDeleteClick(li) {
             li = resolveTaskLi(li);
             scheduleMove(li, TRASH_SVG, t('moveToTrash'), () => {
                 const td = getTaskDataFromElement(li);
                 td.deletedAt = new Date().toISOString();
                 animateRemove(li, () => {
-                    trashTasks.unshift(td);
+                    addTrashEntry(td);
                     saveTasks();
                     saveTrash();
                     renderTrash();
@@ -8191,6 +8611,10 @@ theme: 'system',
             taskInput.classList.remove('error');
         if (pendingDeadline && new Date(pendingDeadline) <= new Date()) {
             pendingDeadline = null;
+            // срок истёк, пока задача ждала добавления: без дедлайна
+            // повторять нечего (как removeDeadline)
+            pendingRepeat = null;
+            updateVoiceAddBtn();
             updatePendingDeadlineButton();
         }
             const li = createTaskElement({
@@ -8253,6 +8677,7 @@ theme: 'system',
             pendingDeadline = null;
             pendingRepeat = null;
             updatePendingDeadlineButton();
+            updateVoiceAddBtn();
             rebuildNoDeadlineOrder();
             saveTasks();
             updateEmptyMsg();
@@ -8455,8 +8880,10 @@ theme: 'system',
 
         // подтверждение напоминания: перенести на следующий будущий слот;
         // наступившее — мгновенно, досрочное — с 3-секундным отменяемым отсчётом;
-        // silent — без прокрутки к карточке (для авто-подтверждения)
-        function handleReminderOk(li, silent) {
+        // silent — без прокрутки к карточке (для авто-подтверждения);
+        // instant — без отсчёта вовсе (1.13.0: подтверждение из кнопки пуша —
+        // пользователь уже решил, отсчёт на его глазах выглядит как «не работает»)
+        function handleReminderOk(li, silent, instant) {
             const chip = li.querySelector('.deadline-display');
             const rule = parseRepeatRule(li.dataset.repeat);
             if (!chip || !rule || !chip.dataset.deadline) return;
@@ -8485,7 +8912,7 @@ theme: 'system',
                     }
                 }, 100);
             };
-            if (current <= new Date()) { perform(); return; }
+            if (instant || current <= new Date()) { perform(); return; }
             scheduleMove(li, '↻', t('reminderMoveTo') + ' ' + formatFullDate(target), perform);
         }
 
@@ -8767,16 +9194,102 @@ theme: 'system',
             return !!appSettings.hideFarTasks && diff > (appSettings.hideFarTasksDays || 1);
         }
 
-        function applyFarSectionState() {
+        // анимация секции «Дальше» (1.14.3): таймеры завершения карточек,
+        // отменяются в начале КАЖДОГО вызова applyFarSectionState — быстрый
+        // повторный тап даёт реверс с текущей промежуточной высоты
+        // (offsetHeight читает значение посреди перехода)
+        let farAnimTimers = [];
+        // inline-стили схлопнутого состояния; снимаются по завершении
+        // анимации и в мгновенном пути
+        const FAR_ANIM_STYLES = ['maxHeight', 'opacity', 'overflow', 'paddingTop', 'paddingBottom', 'marginBottom'];
+
+        function farHideCard(li) {
+            // зафиксировать текущую высоту inline (иначе переход со 1500px
+            // щёлкает — приём pinRemovingHeight), затем плавно к нулю;
+            // высота/паддинги/прозрачность едут базовыми переходами li (0.4с)
+            li.style.transition = 'none';
+            li.style.maxHeight = li.offsetHeight + 'px';
+            void li.offsetHeight;
+            li.style.transition = '';
+            li.style.overflow = 'hidden';
+            li.style.paddingTop = '0';
+            li.style.paddingBottom = '0';
+            li.style.marginBottom = '0';
+            li.style.maxHeight = '0px';
+            li.style.opacity = '0';
+            farAnimTimers.push(setTimeout(() => {
+                li.classList.add('far-hidden');
+                FAR_ANIM_STYLES.forEach(k => li.style[k] = '');
+            }, 420));
+        }
+
+        function farShowCard(li) {
+            li.classList.remove('far-hidden');
+            li.style.transition = 'none';
+            li.style.overflow = 'hidden';
+            li.style.paddingTop = '0';
+            li.style.paddingBottom = '0';
+            li.style.marginBottom = '0';
+            li.style.maxHeight = '0px';
+            li.style.opacity = '0';
+            void li.offsetHeight;
+            // scrollHeight при обнулённых паддингах = высота контента (li —
+            // content-box): это и есть цель max-height, без «воздуха»
+            const target = li.scrollHeight;
+            li.style.transition = '';
+            // паддинги и отступ возвращаются базовыми переходами ОДНОВРЕМЕННО
+            // с высотой и прозрачностью (1.14.4): если снимать их по таймеру,
+            // карточки растут слипшимися (без «воздуха»), а распрямляются
+            // вторым тактом уже после 420мс
+            li.style.paddingTop = '';
+            li.style.paddingBottom = '';
+            li.style.marginBottom = '';
+            li.style.maxHeight = target + 'px';
+            li.style.opacity = '';
+            farAnimTimers.push(setTimeout(() => {
+                FAR_ANIM_STYLES.forEach(k => li.style[k] = '');
+            }, 420));
+        }
+
+        // animate=true только у клика по разделителю; все остальные вызовы
+        // (старт страницы, пересборки, поиск, облако) — мгновенный путь
+        function applyFarSectionState(animate) {
+            farAnimTimers.forEach(clearTimeout);
+            farAnimTimers = [];
             deadlineList.classList.toggle('far-collapsed', !farSectionOpen);
             const divider = document.getElementById('farDivider');
-            if (!divider) return;
-            divider.classList.toggle('open', farSectionOpen);
-            // свернуто: «Дальше ещё N задач» и стрелка вниз; развернуто:
-            // «Свернуть» и стрелка вверх
-            divider.textContent = farSectionOpen
-                ? t('farCollapse')
-                : t('farDivider') + ' ' + farSectionCount + ' ' + formatUnitCount(farSectionCount, 'task');
+            if (divider) {
+                divider.classList.toggle('open', farSectionOpen);
+                // свернуто: «Дальше ещё N задач» и стрелка вниз; развернуто:
+                // «Свернуть» и стрелка вверх
+                divider.textContent = farSectionOpen
+                    ? t('farCollapse')
+                    : t('farDivider') + ' ' + farSectionCount + ' ' + formatUnitCount(farSectionCount, 'task');
+            }
+            // скрытие теперь пер-карточное (li.far-hidden вместо правила
+            // .far-collapsed .far-task) — заодно снимает класс с карточек,
+            // переставших быть дальними
+            const cards = Array.from(deadlineList.children);
+            if (!animate || document.hidden) {
+                cards.forEach(li => {
+                    FAR_ANIM_STYLES.forEach(k => li.style[k] = '');
+                    li.classList.toggle('far-hidden', !farSectionOpen && li.classList.contains('far-task'));
+                });
+                return;
+            }
+            cards.forEach(li => {
+                if (!li.classList.contains('far-task')) {
+                    li.classList.remove('far-hidden');
+                    return;
+                }
+                // карточка под отсчётом удаления/переноса — без анимации,
+                // её maxHeight пиннится animateRemove
+                if (li.classList.contains('removing') || li.classList.contains('pending-move')) {
+                    li.classList.toggle('far-hidden', !farSectionOpen);
+                    return;
+                }
+                if (farSectionOpen) farShowCard(li); else farHideCard(li);
+            });
         }
 
         function updateFarSection() {
@@ -8786,6 +9299,18 @@ theme: 'system',
             if (!farCards.length) {
                 if (divider) divider.remove();
                 deadlineList.classList.remove('far-collapsed');
+                // погасить незавершённую анимацию (1.14.3): таймер успел бы
+                // поставить far-hidden карточке, которая больше не дальняя,
+                // и она осталась бы скрытой; inline-стили схлопывания
+                // снимаем, кроме карточек под отсчётом (их maxHeight
+                // пиннится animateRemove)
+                farAnimTimers.forEach(clearTimeout);
+                farAnimTimers = [];
+                deadlineList.querySelectorAll('li').forEach(li => {
+                    if (li.classList.contains('removing') || li.classList.contains('pending-move')) return;
+                    FAR_ANIM_STYLES.forEach(k => li.style[k] = '');
+                    li.classList.remove('far-hidden');
+                });
                 return;
             }
             if (!divider) {
@@ -8794,7 +9319,9 @@ theme: 'system',
                 divider.className = 'far-divider';
                 divider.addEventListener('click', () => {
                     farSectionOpen = !farSectionOpen;
-                    applyFarSectionState();
+                    // клик пользователя — с анимацией (1.14.3); все прочие
+                    // вызовы applyFarSectionState остаются мгновенными
+                    applyFarSectionState(true);
                 });
             }
             // разделитель всегда перед первой дальней карточкой
@@ -9033,6 +9560,9 @@ theme: 'system',
             inputWrapper.style.visibility = open ? 'hidden' : '';
             taskInputCounter.style.visibility = open ? 'hidden' : '';
             inputButtons.style.visibility = open ? 'hidden' : '';
+            // кнопка запланированного голосом — та же логика visibility:
+            // раскладка не прыгает, а при открытом поиске она не торчит
+            voiceAddBtn.style.visibility = open ? 'hidden' : '';
             if (!open) {
                 if (searchInput.value !== '') searchInput.value = '';
                 if (activeColorFilter !== null) activeColorFilter = null;
@@ -9501,13 +10031,48 @@ theme: 'system',
         function syncPinnedClones() {
             // правка текста идёт прямо в клоне — не трогаем его посреди правки
             if (document.querySelector('.task-text-editing')) return;
+            // идет перетаскивание клона в закреплённых: источник HTML5-drag
+            // НЕЛЬЗЯ replaceWith'ить посреди драга — узел оторвётся от DOM,
+            // dragend диспатчится на оторванный узел и не всплывёт к
+            // делегированному обработчику (призрак зависнет до обновления
+            // страницы), а drop вставит оторванный узел обратно рядом со
+            // свежей копией — карточка раздвоится (1.13.3). Синк отложится
+            // до dragend/drop
+            if (pinnedList.querySelector('.clone-task.dragging')) return;
             const panelRect = pinnedPanel.getBoundingClientRect();
             const panelBottomDoc = panelRect.bottom + window.scrollY;
             const origins = [...deadlineList.children, ...taskList.children]
                 .filter(li => li.classList.contains('pinned') && !li.classList.contains('clone-task'));
-            // убрать клоны незакреплённых (открепили или удалили)
+            // убрать клоны незакреплённых (открепили или удалили).
+            // Открепление (1.14.3): видимый клон схлопывается — fade + height
+            // за 0.4с, как при удалении, но без горизонтального сдвига;
+            // невидимый удаляется мгновенно — медленное схлопывание сдвинуло
+            // бы контент под пальцем без компенсации (компенсация ниже меряет
+            // delta в этом же тике и работает только с мгновенным удалением)
             pinnedList.querySelectorAll('.clone-task').forEach(clone => {
-                if (!origins.some(o => o.dataset.id === clone.dataset.id)) clone.remove();
+                if (origins.some(o => o.dataset.id === clone.dataset.id)) return;
+                // уже схлопывается с прошлой анимации — не перезапускаем
+                if (clone.classList.contains('clone-collapse')) return;
+                // под отсчётом удаления/переноса или страница скрыта —
+                // как раньше, мгновенно
+                if (clone.classList.contains('removing') ||
+                    clone.classList.contains('pending-move') || document.hidden) {
+                    clone.remove();
+                    return;
+                }
+                const r = clone.getBoundingClientRect();
+                if (r.top < window.innerHeight && r.bottom > 0) {
+                    pinRemovingHeight(clone);
+                    clone.classList.add('clone-collapse');
+                    setTimeout(() => {
+                        clone.remove();
+                        // последний клон схлопнулся — спрятать панель и
+                        // пересчитать счётчики чипов
+                        syncTasksPanels();
+                    }, 400);
+                } else {
+                    clone.remove();
+                }
             });
             // создать недостающие копии наверху, обновить существующие на месте;
             // у задачи с идущим отсчётом не пересобираем ничего —
@@ -9736,7 +10301,7 @@ theme: 'system',
                     const td = getTaskDataFromElement(li);
                     td.deletedAt = now.toISOString();
                     li.remove();
-                    trashTasks.unshift(td);
+                    addTrashEntry(td);
                     moved = true;
                 }
             });
@@ -9913,6 +10478,323 @@ theme: 'system',
             return parts.join(' ');
         }
 
+        // ====================================================================
+        //  Голосовой ввод задачи (1.14.0): разбор произнесённой фразы.
+        //  Системный диалог Android возвращает текст («Купить молоко завтра
+        //  в 18:00»); parseVoicePhrase отделяет текст задачи от слов срока
+        //  и повтора и мапит их на форматы, которые приложение уже понимает
+        //  (parseRepeatRule: day | weekdays | weekends | week | month | year |
+        //  ndays:N). Офлайн, на регулярках; матчинг по исходной строке с /i,
+        //  совпадения вырезаются по диапазонам — капитализация текста
+        //  сохраняется. Язык распознавания — язык приложения (localeStr).
+        //  Правила: время без дня — сегодня (прошло — завтра); время не
+        //  сказано вовсе — 23:59 выбранного дня (тот же дефолт, что у окна
+        //  дедлайна — defaultDeadlineDate); день недели при прошедшем
+        //  времени откатывается на неделю вперёд, явная дата в прошлом —
+        //  на год. ОГРАНИЧЕНИЕ: даты внутри самого текста («встреча по
+        //  поводу 25 ноября») тоже забираются в дедлайн — подписано на
+        //  кнопке «Добавить задачу на: …»; снятие — перекидка фразы без
+        //  срока или очистка поля.
+        // ====================================================================
+        const VOICE_RU_NUM_WORDS = {
+            'один': 1, 'одну': 1, 'одного': 1, 'два': 2, 'две': 2, 'три': 3,
+            'четыре': 4, 'пять': 5, 'шесть': 6, 'семь': 7, 'восемь': 8,
+            'девять': 9, 'десять': 10
+        };
+        const VOICE_RU_MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+        const VOICE_EN_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+        // сегмент дня недели для регэкспов (ru — нужные формы словоизменения;
+        // «средства» на среду не тянутся: у стема «сред» перечислены окончания)
+        const VOICE_WD_RE =
+            '(?:понедельни[а-яёa-z]*|вторник[а-яёa-z]*|сред(?:у|а|е|ам)|четверг[а-яёa-z]*|пятниц[а-яёa-z]*|суббот[а-яёa-z]*|воскресень[а-яёa-z]*' +
+            '|monday[а-яёa-z]*|tuesday[а-яёa-z]*|wednesday[а-яёa-z]*|thursday[а-яёa-z]*|friday[а-яёa-z]*|saturday[а-яёa-z]*|sunday[а-яёa-z]*)';
+        // границы слова: \b в JS не считает кириллицу словесными символами —
+        // на её месте явные lookaround по диапазону букв и цифр (как и \w*
+        // после кириллических стемов — заменён на [а-яёa-z]*)
+        const VOICE_LB = '(?<![0-9a-zа-яё])';
+        const VOICE_RB = '(?![0-9a-zа-яё])';
+        const VOICE_RU_WEEKDAYS = [
+            { stem: 'понедельни', idx: 1 }, { stem: 'вторник', idx: 2 },
+            { stem: 'сред', idx: 3 }, { stem: 'четверг', idx: 4 },
+            { stem: 'пятниц', idx: 5 }, { stem: 'суббот', idx: 6 },
+            { stem: 'воскресень', idx: 0 }
+        ];
+        const VOICE_EN_WEEKDAYS = [
+            { stem: 'monday', idx: 1 }, { stem: 'tuesday', idx: 2 }, { stem: 'wednesday', idx: 3 },
+            { stem: 'thursday', idx: 4 }, { stem: 'friday', idx: 5 }, { stem: 'saturday', idx: 6 },
+            { stem: 'sunday', idx: 0 }
+        ];
+        // день недели в распознанном сегменте: сегмент уже ограничен
+        // регэкспом, поэтому проверки начала слова достаточно
+        function voiceWeekdayIndex(word) {
+            const x = String(word || '').toLowerCase();
+            for (const d of VOICE_RU_WEEKDAYS) { if (x.indexOf(d.stem) === 0) return d.idx; }
+            for (const d of VOICE_EN_WEEKDAYS) { if (x.indexOf(d.stem) === 0) return d.idx; }
+            return null;
+        }
+        function voiceNumber(word) {
+            if (word === undefined || word === null || word === '') return NaN;
+            const n = parseInt(word, 10);
+            if (!isNaN(n)) return n;
+            const w = String(word).toLowerCase();
+            return VOICE_RU_NUM_WORDS[w] !== undefined ? VOICE_RU_NUM_WORDS[w] : NaN;
+        }
+
+        function parseVoicePhrase(raw) {
+            const src = String(raw || '');
+            const s = src;
+            const cuts = [];
+            // вырезает диапазон и сообщает, удалось ли его ЗАБРАТЬ: шаблон,
+            // чей диапазон уже занят более частным (ранним) шаблоном,
+            // семантику не задаёт — иначе «раз в 3 дня» давало бы и ndays,
+            // и ложное время «в 3 дня» (3 PM)
+            const cut = function(m) {
+                if (!m || !m[0]) return false;
+                const a = m.index, b = m.index + m[0].length;
+                for (const c of cuts) { if (a < c[1] && c[0] < b) return false; }
+                cuts.push([a, b]);
+                return true;
+            };
+            const p = {
+                repeat: null,      // 'day'|'weekdays'|'weekends'|'week'|'month'|'year'|'ndays:N'
+                wdRepeat: null,    // день недели повтора («по пятницам»), 0..6
+                relMinutes: null,  // «через 2 часа»
+                explicit: null,    // {d, m} — «25 ноября» / «25.11»
+                wdSingle: null,    // «в пятницу» / «next friday», 0..6
+                wdNextWeek: false, // «в следующую пятницу»
+                dayOffset: null,   // 0/1/2 — сегодня/завтра/послезавтра
+                nextWeek: false,   // «на следующей неделе»
+                time: null         // {h, m}
+            };
+
+            // повтор: готовые единицы (более частные шаблоны — раньше)
+            const repeatPatterns = [
+                { re: new RegExp(VOICE_LB + '(?:по\\s+будням|on\\s+weekdays)' + VOICE_RB, 'i'), unit: 'weekdays' },
+                { re: new RegExp(VOICE_LB + '(?:по\\s+выходным|on\\s+weekends)' + VOICE_RB, 'i'), unit: 'weekends' },
+                { re: new RegExp(VOICE_LB + '(?:каждые\\s+(\\d{1,2})\\s*дн[а-яёa-z]*|раз\\s+в\\s+(\\d{1,2})\\s*дн[а-яёa-z]*|every\\s+(\\d{1,2})\\s+days?)' + VOICE_RB, 'i'), unit: 'ndays' },
+                { re: new RegExp(VOICE_LB + '(?:каждый\\s+день|каждодневно|ежедневно|every\\s+day|daily)' + VOICE_RB, 'i'), unit: 'day' },
+                { re: new RegExp(VOICE_LB + '(?:каждую\\s+недел[а-яёa-z]*|еженедельно|раз\\s+в\\s+недел[а-яёa-z]*|every\\s+week|weekly)' + VOICE_RB, 'i'), unit: 'week' },
+                { re: new RegExp(VOICE_LB + '(?:каждый\\s+месяц|ежемесячно|раз\\s+в\\s+месяц|every\\s+month|monthly)' + VOICE_RB, 'i'), unit: 'month' },
+                { re: new RegExp(VOICE_LB + '(?:каждый\\s+год|ежегодно|раз\\s+в\\s+год|every\\s+year|yearly|annually)' + VOICE_RB, 'i'), unit: 'year' }
+            ];
+            for (const rp of repeatPatterns) {
+                const m = rp.re.exec(s);
+                if (!m || !cut(m)) continue;
+                if (rp.unit === 'ndays') {
+                    const n = voiceNumber(m[1] || m[2] || m[3]);
+                    p.repeat = (!isNaN(n) && n >= 2) ? 'ndays:' + Math.min(99, n) : 'day';
+                } else {
+                    p.repeat = rp.unit;
+                }
+                break;
+            }
+
+            // повтор по дню недели: «по пятницам», «каждую среду», «every monday»
+            if (!p.repeat) {
+                const m = new RegExp(VOICE_LB + '(?:по\\s+|кажд(?:ый|ую|ое)\\s+|every\\s+)(' + VOICE_WD_RE + ')' + VOICE_RB, 'i').exec(s);
+                if (m && cut(m)) {
+                    p.repeat = 'week';
+                    p.wdRepeat = voiceWeekdayIndex(m[1]);
+                }
+            }
+
+            // «через N минут/часов/дней/недель»; bare-единица = 1 («через час»);
+            // неизвестное слово вместо числа («через пару минут») не разбираем
+            const rel = new RegExp(VOICE_LB + '(?:через\\s+(?:(\\d{1,3}|[а-яёa-z]+)\\s+)?(минут[а-яёa-z]*|час[а-яёa-z]*|дн[а-яёa-z]*|недел[а-яёa-z]*)|in\\s+(\\d{1,3})\\s+(minutes?|hours?|days?|weeks?))' + VOICE_RB, 'i').exec(s);
+            if (rel) {
+                let n;
+                if (rel[1] !== undefined || rel[3] !== undefined) {
+                    n = voiceNumber(rel[1] !== undefined ? rel[1] : rel[3]);
+                } else {
+                    n = 1;
+                }
+                const u = (rel[2] || rel[4] || '').toLowerCase();
+                let mult = 0;
+                if (/^минут/.test(u) || /^minute/.test(u)) mult = 1;
+                else if (/^час/.test(u) || /^hour/.test(u)) mult = 60;
+                else if (/^недел/.test(u) || /^week/.test(u)) mult = 10080;
+                else if (/^дн/.test(u) || /^day/.test(u)) mult = 1440;
+                if (!isNaN(n) && n > 0 && mult > 0 && cut(rel)) {
+                    p.relMinutes = n * mult;
+                }
+            }
+
+            // явная дата: «25 ноября», «25-е ноября», «25 november», «25.11»
+            // (без года: даты с годом остаются в тексте)
+            const monthAlt = VOICE_RU_MONTHS.concat(VOICE_EN_MONTHS).join('|');
+            const dm = new RegExp(VOICE_LB + '(\\d{1,2})(?:\\s*-?\\s*(?:го|е))?\\s+(' + monthAlt + ')' + VOICE_RB, 'i').exec(s);
+            if (dm) {
+                const dNum = parseInt(dm[1], 10);
+                const mName = dm[2].toLowerCase();
+                let mIdx = VOICE_RU_MONTHS.indexOf(mName);
+                if (mIdx === -1) mIdx = VOICE_EN_MONTHS.indexOf(mName);
+                if (!isNaN(dNum) && dNum >= 1 && dNum <= 31 && mIdx !== -1 &&
+                    dNum <= daysInMonth(new Date().getFullYear(), mIdx) && cut(dm)) {
+                    p.explicit = { d: dNum, m: mIdx };
+                }
+            }
+            if (!p.explicit) {
+                const dn = new RegExp(VOICE_LB + '(\\d{1,2})\\s*[./]\\s*(\\d{1,2})' + VOICE_RB + '(?!\\s*[./]\\s*\\d)', 'i').exec(s);
+                if (dn) {
+                    const dNum = parseInt(dn[1], 10);
+                    const mNum = parseInt(dn[2], 10);
+                    if (dNum >= 1 && mNum >= 1 && mNum <= 12 &&
+                        dNum <= daysInMonth(new Date().getFullYear(), mNum - 1) && cut(dn)) {
+                        p.explicit = { d: dNum, m: mNum - 1 };
+                    }
+                }
+            }
+
+            // день недели одиночный: «в пятницу», «в следующую пятницу»,
+            // «on friday», «next friday» — если день уже не забран повтором
+            if (p.wdRepeat === null) {
+                const wd = new RegExp(VOICE_LB + '(?:в|во|on)\\s+(?:следующ[а-яёa-z]*\\s+)?(' + VOICE_WD_RE + ')' + VOICE_RB + '|' + VOICE_LB + 'next\\s+(' + VOICE_WD_RE + ')' + VOICE_RB, 'i').exec(s);
+                if (wd && cut(wd)) {
+                    p.wdSingle = voiceWeekdayIndex(wd[1] || wd[2]);
+                    p.wdNextWeek = /следующ|next/i.test(wd[0]);
+                }
+            }
+
+            // сегодня/завтра/послезавтра
+            const dayWords = new RegExp(VOICE_LB + '(сегодня|послезавтра|завтра|today|tomorrow)' + VOICE_RB, 'i').exec(s);
+            if (dayWords && cut(dayWords)) {
+                const w = dayWords[1].toLowerCase();
+                p.dayOffset = (w === 'сегодня' || w === 'today') ? 0 : (w === 'послезавтра' ? 2 : 1);
+            }
+
+            // «на следующей неделе» / «next week»
+            const nw = new RegExp(VOICE_LB + '(?:на\\s+следующ[а-яёa-z]*\\s+недел[а-яёa-z]+|next\\s+week)' + VOICE_RB, 'i').exec(s);
+            if (nw && cut(nw)) { p.nextWeek = true; }
+
+            // время: сначала слова «полдень/полночь», затем формы с частью
+            // суток (они конкретнее), затем «в HH:MM»
+            const noon = new RegExp(VOICE_LB + '(?:в\\s+полдень|в\\s+полночь|noon|midnight)' + VOICE_RB, 'i').exec(s);
+            if (noon && cut(noon)) {
+                p.time = { h: /полдень|noon/i.test(noon[0]) ? 12 : 0, m: 0 };
+            }
+            if (!p.time) {
+                // «в 8 утра», «в 6 часов вечера», «в 3 ночи», «at 6pm»
+                const ampm = new RegExp('(?:' + VOICE_LB + 'в\\s+|' + VOICE_LB + 'at\\s+)?' + VOICE_LB + '(\\d{1,2})(?!\\d)(?:\\s*[:.,]\\s*(\\d{2})(?!\\d))?\\s*(?:час(?:а|ов)?\\s+)?(утра|дня|вечера|ночи|am|pm)' + VOICE_RB, 'i').exec(s);
+                if (ampm && cut(ampm)) {
+                    let h = parseInt(ampm[1], 10);
+                    const part = ampm[3].toLowerCase();
+                    if (part === 'утра' || part === 'ночи' || part === 'am') h = h % 12;
+                    else h = h < 12 ? h + 12 : h;
+                    p.time = { h: Math.min(23, h), m: ampm[2] ? parseInt(ampm[2], 10) : 0 };
+                }
+            }
+            if (!p.time) {
+                // «в 18:00», «в 18 00» (речь без пунктуации), «в 18.00», «в 18»
+                const plain = new RegExp('(?:' + VOICE_LB + 'в\\s+|' + VOICE_LB + 'at\\s+)(\\d{1,2})(?!\\d)\\s*(?:[:.,\\-]\\s*)?(\\d{2})?(?!\\d)', 'i').exec(s);
+                if (plain) {
+                    const h = parseInt(plain[1], 10);
+                    const mm = plain[2] ? parseInt(plain[2], 10) : 0;
+                    if (h <= 23 && mm <= 59 && cut(plain)) {
+                        p.time = { h: h, m: mm };
+                    }
+                }
+            }
+
+            // вырезаем совпавшие диапазоны, чистим текст задачи
+            cuts.sort(function(a, b) { return a[0] - b[0] || b[1] - a[1]; });
+            let text = '';
+            let last = 0;
+            for (const c of cuts) {
+                if (c[0] < last) continue;
+                text += s.slice(last, c[0]);
+                last = c[1];
+            }
+            text += s.slice(last);
+            text = text.replace(/\s+/g, ' ').trim()
+                .replace(/^[,;:\.\-–—]+\s*/, '')
+                .replace(/\s*[,;:\.\-–—]+$/, '')
+                // висячий предлог на месте вырезанного срока («встреча в»)
+                .replace(/\s+(?:в|во|на|к|по|до|у)$/i, '')
+                // слова-паразиты диктовки — отдельными словами с границей
+                // (не задевают «напомнила», «задачка»)
+                .replace(/(?:^|\s)(?:напомни(?:ть)?|задача|задачу)(?=\s|$|[,.;:])/gi, ' ')
+                .replace(/\s+/g, ' ').trim();
+            if (text) text = text.charAt(0).toUpperCase() + text.slice(1);
+
+            const deadline = voiceComputeDeadline(p);
+            if (!text) {
+                // вся фраза оказалась словами срока/повтора — задачи без
+                // текста не бывает: возвращаем фразу целиком без атрибутов
+                return { text: src.trim(), deadline: null, repeat: null };
+            }
+            return { text: text, deadline: deadline, repeat: p.repeat };
+        }
+
+        // вычисление дедлайна из разобранных частей; результат всегда в
+        // будущем (addTask выкинул бы прошедший). Приоритет якоря дня:
+        // «через N» > явная дата > день недели > сегодня/завтра > «следующая
+        // неделя» > день недели повтора (будни/выходные/«по пятницам») >
+        // дефолт повтора > время без дня > нет дедлайна
+        function voiceComputeDeadline(p) {
+            const now = new Date();
+            if (p.relMinutes) {
+                const d = new Date(now.getTime() + p.relMinutes * 60000);
+                d.setSeconds(0, 0);
+                if (d.getTime() <= now.getTime()) d.setTime(now.getTime() + 60000);
+                return d;
+            }
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            let day = null;
+            let weekdayAnchored = false;
+            let yearAnchored = false;
+            if (p.explicit) {
+                day = new Date(now.getFullYear(), p.explicit.m, p.explicit.d);
+                if (day.getTime() < today.getTime()) {
+                    day = new Date(now.getFullYear() + 1, p.explicit.m, p.explicit.d);
+                }
+                yearAnchored = true;
+            } else if (p.wdSingle !== null && p.wdSingle !== undefined) {
+                let delta = (p.wdSingle - today.getDay() + 7) % 7;
+                if (p.wdNextWeek) delta += 7;
+                day = new Date(today.getTime() + delta * 86400000);
+                weekdayAnchored = true;
+            } else if (p.dayOffset !== null && p.dayOffset !== undefined) {
+                day = new Date(today.getTime() + p.dayOffset * 86400000);
+            } else if (p.nextWeek) {
+                day = new Date(today.getTime() + 7 * 86400000);
+            } else if (p.repeat === 'weekdays') {
+                const wd = today.getDay();
+                const delta = wd === 6 ? 2 : (wd === 0 ? 1 : 0);
+                day = new Date(today.getTime() + delta * 86400000);
+                weekdayAnchored = true;
+            } else if (p.repeat === 'weekends') {
+                const delta = (6 - today.getDay() + 7) % 7;
+                day = new Date(today.getTime() + delta * 86400000);
+                weekdayAnchored = true;
+            } else if (p.repeat === 'week' && p.wdRepeat !== null && p.wdRepeat !== undefined) {
+                const delta = (p.wdRepeat - today.getDay() + 7) % 7;
+                day = new Date(today.getTime() + delta * 86400000);
+                weekdayAnchored = true;
+            } else if (p.repeat) {
+                // «каждый день/неделю/месяц…» без даты — тот же дефолт, что
+                // у окна дедлайна
+                day = defaultDeadlineDate();
+            } else if (p.time) {
+                day = new Date(today.getTime());
+            } else {
+                return null;
+            }
+            let d;
+            if (p.time) {
+                d = new Date(day.getFullYear(), day.getMonth(), day.getDate(), p.time.h, p.time.m);
+            } else {
+                d = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 23, 59);
+            }
+            if (d.getTime() <= now.getTime()) {
+                // слот в прошлом: день недели откатываем на неделю (сохраняя
+                // день), явную дату — на год, остальное — на завтра
+                if (weekdayAnchored) d.setDate(d.getDate() + 7);
+                else if (yearAnchored) d.setFullYear(d.getFullYear() + 1);
+                else d.setDate(d.getDate() + 1);
+            }
+            return d;
+        }
+
         // единица правила «Каждые N …»: полное слово с правильным склонением
         function updateNdaysUnitText() {
             const span = document.querySelector('#repeatRow .repeat-btn[data-key="ndays"] .ndays-unit');
@@ -10082,8 +10964,10 @@ theme: 'system',
         function openDeadlineModal(li, cd) {
             currentEditingTask = li;
             // display, а не visibility: в окне новой задачи «Удалить» убрано
-            // совсем, и «Добавить задачу» занимает всю ширину модалки
-            removeDeadlineBtn.style.display = cd ? '' : 'none';
+            // совсем, и «Добавить задачу» занимает всю ширину модалки;
+            // «Удалить» — только у существующей задачи (голос 1.14.0 может
+            // открыть окно с запланированным cd, снятие — крестиком чипа)
+            removeDeadlineBtn.style.display = (cd && currentEditingTask) ? '' : 'none';
 
             if (cd) {
                 const parsed = new Date(cd);
@@ -10242,6 +11126,7 @@ theme: 'system',
                 pendingDeadline = null;
                 pendingRepeat = null;
                 updatePendingDeadlineButton();
+                updateVoiceAddBtn();
                 closeDeadlineModal();
                 return;
             }
@@ -10382,7 +11267,8 @@ theme: 'system',
                 // localStorage уже содержит удалённые изменения — догоняем,
                 // как только они ушли
                 if (sync.domDirty && !document.querySelector('.task-text-editing')
-                    && !document.querySelector('li.pending-move')) {
+                    && !document.querySelector('li.pending-move')
+                    && !document.querySelector('li.removing')) {
                     sync.domDirty = false;
                     syncRefreshDom();
                 }
@@ -10442,9 +11328,82 @@ theme: 'system',
         //  Сохранение и загрузка (localStorage)
         // ====================================================================
 
-        // сериализует активные и выполненные задачи из DOM
-        function saveTasks() {
+        // свежая облачно-известная версия задачи (1.12.3): пока шла правка,
+        // syncApplyRemote мог обновить её запись в myTasks (пересборка DOM
+        // отложена) — эта запись и есть новейшая известная нам версия из
+        // облака; в момент вызова saveTasks ещё НЕ перезаписала хранилище
+        function freshTaskEntry(id) {
+            if (!id) return null;
             try {
+                return JSON.parse(localStorage.getItem('myTasks') || '[]').find(t => t && t.id === id) || null;
+            } catch (e) { return null; }
+        }
+
+        // поля, которыми правка ТЕКСТА не владеет: при закрытии правки, если
+        // свежая облачная версия отличается, берётся она — иначе правка
+        // затёрла бы чужие изменения срока/цвета/повтора/закрепления/статуса,
+        // внесённые на другом устройстве ПОКА правка была открыта (DOM несёт
+        // значения на момент НАЧАЛА правки). Текст/editedAt — домен правки;
+        // createdAt/reminderCount/reminderLog — локальный домен (лог
+        // подтверждений пуше́в может пополняться локально прямо во время
+        // правки — облачная версия там не новее). Локально менять эти поля
+        // ВО ВРЕМЯ правки нельзя (строка действий скрыта, делегирование
+        // гвардится) — отличие значит именно удалённое изменение
+        const EDIT_MERGE_FIELDS = ['deadline', 'color', 'pinned', 'repeat', 'completed', 'completedAt', 'restoredAt'];
+
+        // сериализует активные и выполненные задачи из DOM
+        // дедуп по id (1.16.11): гонка «пересборка во время 400мс полёта
+        // карточки» могла оставить задачу ДВАЖДЫ (копия от пересборки в
+        // активных + оригинал в выполненных) — сериализация записывала обе.
+        // Остаётся одна запись на месте ПЕРВОЙ: новейшая по активности
+        // (editedAt/completedAt/restoredAt/createdAt — тот же принцип суда,
+        // что у камней против задач в syncApplyRemote 1.12.3); при равных
+        // метках — выполненная. Повреждённые хранилища чистятся при загрузке
+        // (loadTasks), как корзина в 1.12.2
+        function taskActivityStamp(t) {
+            let best = null;
+            ['editedAt', 'completedAt', 'restoredAt', 'createdAt'].forEach(k => {
+                const v = t && t[k];
+                if (v && !isNaN(new Date(v).getTime()) && (!best || new Date(v) > new Date(best))) best = v;
+            });
+            return best;
+        }
+        function dedupeTasksById(arr) {
+            const at = new Map();
+            const out = [];
+            arr.forEach(t => {
+                if (!t || !t.id) { out.push(t); return; }
+                const pos = at.get(t.id);
+                if (pos === undefined) { at.set(t.id, out.length); out.push(t); return; }
+                const cur = out[pos];
+                const sCur = taskActivityStamp(cur), sNew = taskActivityStamp(t);
+                if ((sNew && (!sCur || new Date(sNew) > new Date(sCur)))
+                    || (sNew === sCur && t.completed && !cur.completed)) out[pos] = t;
+            });
+            return out;
+        }
+
+        function saveTasks(mergeFresh) {
+            try {
+                // задача под ОТКРЫТОЙ ПРАВКОЙ не сериализуется из DOM (там
+                // незаконченный текст), но и ИСЧЕЗАТЬ из myTasks не должна:
+                // 1.12.2 — пока правка открыта, задача жила только в DOM, и
+                // saveTasks (например, от истёкшего отсчёта УДАЛЕНИЯ ДРУГОЙ
+                // задачи) записывал массив без неё. Если правка закрывалась
+                // «без изменений» (saveEdit с ранним выходом НЕ звал
+                // saveTasks), задача оставалась выкинутой: следующий
+                // syncLocalDiff считал её удалённой локально и СТИРАЛ ЕЁ
+                // ДОКУМЕНТ В ОБЛАКЕ (sync-удаление не создаёт запись в
+                // корзине) — задача исчезала бесследно на всех устройствах.
+                // ФИКС: в myTasks остаётся её последняя сохранённая версия
+                // до закрытия правки; saveEdit/cancelEdit при закрытии
+                // перезапишут свежей
+                const ed = document.querySelector('.task-text-editing');
+                const editingId = ed && ed.closest('li') ? ed.closest('li').dataset.id : null;
+                let prevTasks = null;
+                if (editingId) {
+                    try { prevTasks = JSON.parse(localStorage.getItem('myTasks') || '[]'); } catch (e) { prevTasks = []; }
+                }
                 const tasks = [];
                 document.querySelectorAll('#tasksBlocks li').forEach(li => {
                     if (li.classList.contains('clone-task')) return;
@@ -10459,7 +11418,24 @@ theme: 'system',
                     if (!data.text || data.text.trim() === '') return;
                     tasks.push(data);
                 });
-                localStorage.setItem('myTasks', JSON.stringify(tasks));
+                if (editingId && !tasks.some(t => t && t.id === editingId)) {
+                    const prev = (prevTasks || []).find(t => t && t.id === editingId);
+                    if (prev) tasks.push(prev);
+                }
+                // закрытие правки (1.12.3): переносим в сохраняемую запись
+                // нетекстовые поля, изменившиеся в облаке за время правки
+                if (mergeFresh) {
+                    const domEntry = tasks.find(t => t && t.id === mergeFresh.id);
+                    if (domEntry) {
+                        EDIT_MERGE_FIELDS.forEach(f => {
+                            if (cloudStable(mergeFresh[f]) !== cloudStable(domEntry[f])) domEntry[f] = mergeFresh[f];
+                        });
+                    }
+                }
+                // дедуп по id (1.16.11): та же DOM-гонка могла дать задачу
+                // дважды и в сериализации — сохраняем одну запись
+                const cleanTasks = dedupeTasksById(tasks);
+                localStorage.setItem('myTasks', JSON.stringify(cleanTasks));
                 syncLocalDiff();
             } catch (e) {
                 console.error('Не удалось сохранить задачи:', e);
@@ -10472,26 +11448,28 @@ theme: 'system',
         }
 
         // ====================================================================
-        //  Виджет APK: снимок закреплённых, задач на сегодня и ближайших
-        //  дней (мост, как расписание напоминаний). Вызывается после каждого
-        //  saveTasks, на старте, после «Очистить все данные», при возврате в
-        //  приложение, облачной пересборке списка, смене языка и темы; в
-        //  браузере тихий выход. Виджет — RemoteViews, веб-код в него не
-        //  встраивается: страница отдаёт ЕДИНЫЙ список rows в порядке показа
-        //  (закреплённые → сегодня → следующие дни; порядок первых двух
-        //  переключает настройка), провайдер сам решает, сколько строк
-        //  влезает по высоте виджета, и пишет «+N» в последнюю строку
+        //  Виджет APK: снимок закреплённых, просрочки, задач на сегодня и
+        //  ближайших дней (мост, как расписание напоминаний). Вызывается
+        //  после каждого saveTasks, на старте, после «Очистить все данные»,
+        //  при возврате в приложение, облачной пересборке списка, смене
+        //  языка и темы; в браузере тихий выход. Виджет — RemoteViews,
+        //  веб-код в него не встраивается: страница отдаёт ЕДИНЫЙ список
+        //  rows в порядке показа (закреплённые → просрочка+сегодня →
+        //  следующие дни; порядок первых двух переключает настройка),
+        //  провайдер сам решает, сколько строк влезает по высоте виджета,
+        //  и пишет «+N» в последнюю строку (1.13.0)
         // ====================================================================
         function sendWidgetData() {
             if (!window.AppNative || typeof AppNative.updateWidget !== 'function') return;
             try {
                 const tasks = JSON.parse(localStorage.getItem('myTasks') || '[]');
                 const start = new Date(); start.setHours(0, 0, 0, 0);
-                // горизонт «дальше» в днях: 0 — не показывать будущие вовсе
+                // горизонт «дальше» в днях: 0 — не показывать будущие вовсе,
+                // 999 — «Все» (провайдер всё равно покажет столько, сколько влезает)
                 const wu = parseInt(appSettings.widgetUpcomingDays);
-                const horizon = [0, 1, 3, 7].includes(wu) ? wu : 3;
+                const horizon = [0, 1, 3, 7, 999].includes(wu) ? wu : 3;
                 const todayFirst = appSettings.widgetTodayFirst === true;
-                const pinned = [], todays = [], upcoming = [];
+                const pinned = [], urgent = [], upcoming = [];
                 const seenIds = new Set();
                 const now = Date.now();
                 tasks.forEach(t => {
@@ -10509,23 +11487,28 @@ theme: 'system',
                         if (!isNaN(d.getTime())) {
                             timeStr = d.toLocaleTimeString(localeStr(), { hour: '2-digit', minute: '2-digit', hour12: false });
                             // локальная дата слота (гггг-мм-дд): провайдер по
-                            // ней отбрасывает «вчерашние» строки при системной
-                            // перерисовке после полуночи и ставит метку дня
-                            // будущим строкам
+                            // ней ставит метку дня («Завтра», «Сб, 24.11»), а
+                            // строкам с прошедшей датой — красную метку (1.13.0)
                             dateStr = d.getFullYear() + '-' +
                                 String(d.getMonth() + 1).padStart(2, '0') + '-' +
                                 String(d.getDate()).padStart(2, '0');
                             diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - start) / 86400000);
-                            // просрочено сегодня — время в виджете красное
-                            overdue = diff === 0 && d.getTime() < now;
+                            // просрочено (1.13.0: и прошлые дни, не только сегодня) —
+                            // мета в виджете красная
+                            overdue = diff < 0 || (diff === 0 && d.getTime() < now);
                         }
                     }
                     const row = { id: t.id, text: t.text.slice(0, 200), color: t.color || 'none', time: timeStr };
                     if (dateStr) row.date = dateStr;
                     if (overdue) row.od = true;
+                    // повтор приходит и объектом ({unit:'week'} — так лежит в
+                    // myTasks), и строкой ('week') — parseRepeatRule понимает
+                    // только строки, объект разворачиваем сами
+                    const rr = typeof t.repeat === 'string' ? parseRepeatRule(t.repeat) : t.repeat;
+                    if (rr && rr.unit) row.rep = true;
                     if (t.pinned) row.pinned = true;
                     if (t.pinned) pinned.push(row);
-                    else if (diff === 0) todays.push(row);
+                    else if (diff !== null && diff <= 0) urgent.push(row);
                     else if (diff !== null && diff >= 1 && diff <= horizon) upcoming.push(row);
                 });
                 // порядок закреплённых — как в панели приложения (pinnedOrder,
@@ -10541,9 +11524,11 @@ theme: 'system',
                 }
                 const pinPos = id => { const i = cleanOrder.indexOf(id); return i === -1 ? cleanOrder.length : i; };
                 pinned.sort((a, b) => pinPos(a.id) - pinPos(b.id));
-                todays.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+                // срочные (просрочка + сегодня): по возрастанию слота — самая
+                // старая просрочка сверху, как в порядке sortTasks приложения
+                urgent.sort((a, b) => ((a.date || '') + ' ' + (a.time || '99:99')).localeCompare((b.date || '') + ' ' + (b.time || '99:99')));
                 upcoming.sort((a, b) => ((a.date || '') + ' ' + (a.time || '99:99')).localeCompare((b.date || '') + ' ' + (b.time || '99:99')));
-                const rows = todayFirst ? todays.concat(pinned, upcoming) : pinned.concat(todays, upcoming);
+                const rows = todayFirst ? urgent.concat(pinned, upcoming) : pinned.concat(urgent, upcoming);
                 const colors = {};
                 ['none', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'black'].forEach(c => {
                     colors[c] = getComputedStyle(document.documentElement).getPropertyValue('--task-color-' + c).trim();
@@ -10552,13 +11537,15 @@ theme: 'system',
                 // активные есть, но в rows ничего не попало — свой текст
                 const hasActive = tasks.some(x => x && !x.completed);
                 // список идёт ЦЕЛИКОМ: провайдер сам показывает столько строк,
-                // сколько влезает по высоте виджета, и считает «+N» — по факту
+                // сколько влезает по высоте виджета, и считает «+N» — по факту;
+                // fs — размер шрифта виджета (настройка, 1.13.0), провайдер
+                // подбирает под него высоту строки
                 window.AppNative.updateWidget(JSON.stringify({
                     rows: rows,
                     empty: !hasActive ? t('widgetEmpty') : (rows.length ? '' : t('widgetIdle')),
-                    // запасной текст, если список опустел ПОСЛЕ пуша
-                    // (полуночный фильтр дат в провайдере)
+                    // запасной текст, если показ опустел уже после пуша
                     idle: t('widgetIdle'),
+                    fs: parseInt(appSettings.widgetFontSize) || 13,
                     colors: colors
                 }));
             } catch (e) { console.error('sendWidgetData:', e); }
@@ -10567,7 +11554,12 @@ theme: 'system',
         // виджет: перезаполнять снимок при каждом открытии/возврате в
         // приложение — виджет мог быть добавлен до первого запуска
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') sendWidgetData();
+            if (document.visibilityState === 'visible') {
+                sendWidgetData();
+                // возврат из системных настроек уведомлений/батареи —
+                // статус на кнопках мог измениться (1.16.0)
+                updatePhoneButtons();
+            }
         });
 
         // ====================================================================
@@ -10588,18 +11580,39 @@ theme: 'system',
                 const beforeRepeat = Math.max(0, parseInt(appSettings.phoneRemindRepeatsMin) || 0) * 60000;
                 if (appSettings.phoneRemindDeadlines !== false || appSettings.phoneRemindRepeats !== false) {
                     const now = Date.now();
-                    document.querySelectorAll('#tasksBlocks li:not(.clone-task)').forEach(li => {
-                        if (li.classList.contains('completed')) return;
-                        if (li.querySelector('.task-text-editing')) return;
-                        const chip = li.querySelector('.deadline-display');
-                        if (!chip || !chip.dataset.deadline) return;
-                        const slot0 = new Date(chip.dataset.deadline);
-                        if (isNaN(slot0.getTime())) return;
-                        const textEl = li.querySelector('.task-text');
-                        const title = (textEl ? textEl.textContent : '').replace(/\s+/g, ' ').trim();
-                        if (!title) return;
-                        const shortText = title.length > 100 ? title.slice(0, 100) + '…' : title;
-                        const repeat = parseRepeatRule(li.dataset.repeat);
+            document.querySelectorAll('#tasksBlocks li:not(.clone-task)').forEach(li => {
+                if (li.classList.contains('completed')) return;
+                const chip = li.querySelector('.deadline-display');
+                if (!chip || !chip.dataset.deadline) return;
+                const slot0 = new Date(chip.dataset.deadline);
+                if (isNaN(slot0.getTime())) return;
+                const repeat = parseRepeatRule(li.dataset.repeat);
+                // наступившее напоминание (1.15.0): слот уже в прошлом, а
+                // задачу ещё не решили — держим элемент в расписании с
+                // прошлым at: обёртка такие будильники не планирует
+                // (at <= now отсекается), но и не гасит их уведомление.
+                // Уйдёт из расписания вместе с решением задачи
+                // (подтверждение/перенос/выполнение/удаление) — тогда
+                // обёртка погасит и само уведомление. Стоит ДО гварда
+                // открытой правки: у редактируемой карточки чип тоже жив,
+                // и её уведомление не должно гаснуть от чужих правок
+                if (slot0.getTime() <= now &&
+                    (repeat ? appSettings.phoneRemindRepeats !== false : appSettings.phoneRemindDeadlines !== false)) {
+                    items.push({
+                        id: (li.dataset.id || '') + ':' + slot0.getTime(),
+                        taskId: li.dataset.id || '',
+                        slot: slot0.toISOString(),
+                        title: '',
+                        text: '',
+                        at: slot0.getTime(),
+                        due: true
+                    });
+                }
+                if (li.querySelector('.task-text-editing')) return;
+                const textEl = li.querySelector('.task-text');
+                const title = (textEl ? textEl.textContent : '').replace(/\s+/g, ' ').trim();
+                if (!title) return;
+                const shortText = title.length > 100 ? title.slice(0, 100) + '…' : title;
                         const slots = [];
                         if (!repeat) {
                             if (appSettings.phoneRemindDeadlines === false) return;
@@ -10657,7 +11670,8 @@ theme: 'system',
             const slot = new Date(slotTs);
             if (isNaN(slot.getTime()) ||
                 new Date(chip.dataset.deadline).getTime() !== slot.getTime()) return 'stale';
-            handleReminderOk(li, true);
+            // 1.13.0: instant — из уведомления подтверждение доезжает без 3с-отсчёта
+            handleReminderOk(li, true, true);
             const done = 'ok: перенесено на ' + (li.querySelector('.deadline-display')?.dataset.deadline || '?');
             console.log('nativeConfirm', done);
             return done;
@@ -10746,6 +11760,77 @@ theme: 'system',
                 };
                 setTimeout(reanchor, 600);
                 setTimeout(reanchor, 1600);
+                return 'ok';
+            } catch (e) { return 'error: ' + (e && e.message); }
+        };
+
+        // ====================================================================
+        //  Голосовой ввод задачи (1.14.0): приём результата распознавания.
+        //  Обёртка (startVoiceInput → системный диалог → onActivityResult)
+        //  доставляет транскрипт через evaluateJavascript: строка или null
+        //  (не распознано / распознавателя нет; пользовательская отмена
+        //  диалога не доставляется вовсе). Дальше — parseVoicePhrase
+        //  (раздел «Повторяющиеся задачи») и staging в pendingDeadline/
+        //  pendingRepeat — те же глобалы, что заполняет окно дедлайна;
+        //  задача создаётся «+»/Enter или кнопкой «Добавить задачу на: …»
+        //  (1.14.1) с распознанным сроком.
+        // ====================================================================
+        function handleVoiceResult(transcript) {
+            const s = typeof transcript === 'string' ? transcript.trim() : '';
+            if (!s) { showAlert(t('voiceFailed'), 'error'); return; }
+            const parsed = parseVoicePhrase(s);
+            taskInput.value = parsed.text.slice(0, getMaxTaskLength());
+            // input-событие активирует «+», счётчик и ресайз поля
+            taskInput.dispatchEvent(new Event('input', { bubbles: true }));
+            pendingDeadline = parsed.deadline ? parsed.deadline.toISOString() : null;
+            pendingRepeat = parsed.repeat ? parseRepeatRule(parsed.repeat) : null;
+            updateVoiceAddBtn();
+            focusTaskInput();
+        }
+
+        // кнопка «Добавить задачу на: …» с распознанным сроком (1.14.1,
+        // замена чипов): формат и вторая строка — как у кнопки в окне
+        // дедлайна (updateModalAddBtn). Читает pending* — вызывается после
+        // голоса, из addTask и при смене языка (подпись пересобирается);
+        // тап добавляет задачу тем же addTask, что «+»/Enter
+        function updateVoiceAddBtn() {
+            if (!voiceAddBtn) return;
+            if (!pendingDeadline) {
+                if (updateVoiceAddBtn._lastHtml !== '') {
+                    voiceAddBtn.innerHTML = '';
+                    updateVoiceAddBtn._lastHtml = '';
+                }
+                voiceAddBtn.style.display = 'none';
+                return;
+            }
+            const d = new Date(pendingDeadline);
+            if (isNaN(d.getTime())) {
+                pendingDeadline = null;
+                pendingRepeat = null;
+                updateVoiceAddBtn();
+                return;
+            }
+            // тот же состав, что у «Добавить задачу на: …» в окне дедлайна:
+            // дата в первой строке, правило повтора либо относительное
+            // время в скобках (до недели) — во второй
+            let html = escapeHtml(t('addTaskFromModal')) + ': <span class="deadline-time">' +
+                escapeHtml(formatFullDate(d)) + '</span>';
+            if (pendingRepeat) {
+                html += '<span class="deadline-extra">' + REPEAT_ICON_SVG +
+                    ' <span class="deadline-time">' + escapeHtml(repeatRuleText(pendingRepeat)) + '</span></span>';
+            } else if (d.getTime() - Date.now() <= 7 * 86400000) {
+                html += '<span class="deadline-extra deadline-time">(' + escapeHtml(formatDeadlineShort(d)) + ')</span>';
+            }
+            if (updateVoiceAddBtn._lastHtml !== html) {
+                voiceAddBtn.innerHTML = html;
+                updateVoiceAddBtn._lastHtml = html;
+            }
+            voiceAddBtn.style.display = '';
+        }
+
+        window.__nativeVoiceResult = function(transcript) {
+            try {
+                handleVoiceResult(transcript);
                 return 'ok';
             } catch (e) { return 'error: ' + (e && e.message); }
         };
@@ -10898,7 +11983,15 @@ theme: 'system',
                     if (!task.createdAt) task.createdAt = new Date().toISOString();
                     if (task.completed && !task.completedAt) task.completedAt = new Date().toISOString();
                 });
-                const ordered = applyNoDeadlineOrder(tasks.filter(t => t && typeof t === 'object' && t.text));
+                // дедуп по id (1.16.11): повреждённое хранилище (двойники из
+                // гонки пересборки/полёта) чистится сразу — как корзина в 1.12.2
+                const cleanTasks = dedupeTasksById(tasks);
+                if (cleanTasks.length !== tasks.length) {
+                    try { localStorage.setItem('myTasks', JSON.stringify(cleanTasks)); }
+                    catch (e) { notifyStorageError(); }
+                    syncLocalDiff();
+                }
+                const ordered = applyNoDeadlineOrder(cleanTasks.filter(t => t && typeof t === 'object' && t.text));
                 ordered.forEach(task => {
                     try {
                         const li = createTaskElement(task);
@@ -10940,6 +12033,16 @@ theme: 'system',
             let fixedIds = false;
             trashTasks.forEach(task => {
                 if (task && typeof task === 'object' && !task.id) { task.id = newTaskId(); fixedIds = true; }
+            });
+            // дедуп по id (1.12.2): массивы, повреждённые прежними версиями
+            // (двойные могильные камни после повторных удалений), чистятся
+            // при загрузке — остаётся первая (свежайшая) запись
+            const seenTrashIds = new Set();
+            trashTasks = trashTasks.filter(task => {
+                if (!task || !task.id) return true;
+                if (seenTrashIds.has(task.id)) { fixedIds = true; return false; }
+                seenTrashIds.add(task.id);
+                return true;
             });
             if (fixedIds) saveTrash();
             renderTrash();
@@ -10983,6 +12086,7 @@ theme: 'system',
             delete settings.phoneRemindRepeatsMin;
             // виджет рабочего стола (1.12.0) — тоже локальная настройка
             delete settings.widgetUpcomingDays;
+            delete settings.widgetFontSize;
             delete settings.widgetTodayFirst;
             return settings;
         }
@@ -11114,6 +12218,53 @@ theme: 'system',
             let arr;
             try { arr = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { arr = []; }
             const idx = arr.findIndex(t => t && t.id === id);
+            // 1.12.3: заживление гонок «одно устройство удалило — другое
+            // ожило/правило». Судим по меткам времени: у задачи новее
+            // (editedAt/restoredAt/completedAt/createdAt) — камень устарел,
+            // не применяем и гасим его в облаке; у камня новее deletedAt —
+            // активная задача честно удаляется (diff догонит удаление
+            // tasks-дока в облаке, его там мог уже и не быть)
+            const OTHER_KEY = { trash: 'myTasks', tasks: 'trashTasks' };
+            if (data) {
+                let otherArr = null;
+                try { otherArr = JSON.parse(localStorage.getItem(OTHER_KEY[coll]) || '[]'); } catch (e) { otherArr = []; }
+                const otherIdx = otherArr.findIndex(t => t && t.id === id);
+                if (coll === 'trash' && otherIdx >= 0) {
+                    const task = otherArr[otherIdx];
+                    const newest = [task.editedAt, task.completedAt, task.restoredAt, task.createdAt]
+                        .filter(v => v && !isNaN(new Date(v).getTime()))
+                        .reduce((acc, v) => (!acc || new Date(v) > new Date(acc) ? v : acc), null);
+                    const taskWins = newest && new Date(newest) > new Date(data.deletedAt);
+                    if (taskWins) {
+                        // задача новее — камень устарел: не применяем, снимаем
+                        // тень и гасим устаревший камень в облаке
+                        shadow.delete(id);
+                        sync.queue.push({ coll: 'trash', id, data: null });
+                        syncScheduleFlush();
+                        return false;
+                    }
+                    // камень новее: активная задача удаляется вместе с ним.
+                    // НО если есть НЕОТПРАВЛЕННАЯ локальная правка этой
+                    // задачи — она главнее по объявлению (при флане улетит
+                    // и воскресит задачу; тогда повторный камень погасится
+                    // этой же веткой по свежему editedAt)
+                    if (!syncHasPendingOp('tasks', id)) {
+                        otherArr.splice(otherIdx, 1);
+                        try { localStorage.setItem(OTHER_KEY[coll], JSON.stringify(otherArr)); } catch (e) { notifyStorageError(); return false; }
+                        // тень tasks НЕ трогаем: syncLocalDiff увидит «в тени
+                        // есть, локально нет» и догонит удаление документа
+                    }
+                } else if (coll === 'tasks' && otherIdx >= 0) {
+                    // задача (вос)рождается, а её старый камень ещё лежит
+                    // локально — снять его, иначе «призрак»: задача и в
+                    // активных, и в корзине. Очистку облака ведёт устройство,
+                    // сделавшее воскрешение; если та операция потеряется —
+                    // камень придёт повторно и ветка выше вычистит его
+                    otherArr.splice(otherIdx, 1);
+                    try { localStorage.setItem(OTHER_KEY[coll], JSON.stringify(otherArr)); } catch (e) { notifyStorageError(); return false; }
+                    sync.shadowTrash.delete(id);
+                }
+            }
             if (data) {
                 if (idx >= 0) arr[idx] = data; else arr.push(data);
                 shadow.set(id, json);
@@ -11307,11 +12458,17 @@ theme: 'system',
             }
         }
 
-        // отложенная пересборка DOM после удалённых изменений. Открытая правка
-        // или отсчёт — пересборка откладывается (domDirty, догонит backgroundTick):
-        // localStorage уже содержит удалённые изменения, ничего не теряется
+        // отложенная пересборка DOM после удалённых изменений. Открытая правка,
+        // отсчёт или ПОЛЁТ КАРТОЧКИ (removing, 1.16.11) — пересборка
+        // откладывается (domDirty, догонит backgroundTick): localStorage уже
+        // содержит удалённые изменения, ничего не теряется. Полёт: animateMoveTo/
+        // animateRemove держат карточку 400мс в DOM с классом removing, а
+        // pending-move к этому моменту уже снят — без гварда пересборка в окне
+        // воссоздавала задачу из старого хранилища, и saveTasks по прилёту
+        // сериализовал её ДВАЖДЫ (копия от пересборки + оригинал)
         function syncScheduleDom() {
-            if (document.querySelector('.task-text-editing') || document.querySelector('li.pending-move')) {
+            if (document.querySelector('.task-text-editing') || document.querySelector('li.pending-move')
+                || document.querySelector('li.removing')) {
                 sync.domDirty = true;
                 return;
             }
@@ -11320,7 +12477,8 @@ theme: 'system',
         }
 
         function syncRefreshDom() {
-            if (document.querySelector('.task-text-editing') || document.querySelector('li.pending-move')) {
+            if (document.querySelector('.task-text-editing') || document.querySelector('li.pending-move')
+                || document.querySelector('li.removing')) {
                 sync.domDirty = true;
                 return;
             }
@@ -11377,7 +12535,7 @@ theme: 'system',
                         const incoming = sR.value.data().settings || {};
                         const local = JSON.parse(localStorage.getItem('appSettings') || '{}');
                         if (typeof local.theme === 'string') incoming.theme = local.theme;
-                        ['phoneRemindDeadlines', 'phoneRemindDeadlinesMin', 'phoneRemindRepeats', 'phoneRemindRepeatsMin', 'widgetUpcomingDays', 'widgetTodayFirst'].forEach(k => {
+                        ['phoneRemindDeadlines', 'phoneRemindDeadlinesMin', 'phoneRemindRepeats', 'phoneRemindRepeatsMin', 'widgetUpcomingDays', 'widgetFontSize', 'widgetTodayFirst'].forEach(k => {
                             if (local[k] !== undefined) incoming[k] = local[k];
                         });
                         const json = cloudStable(incoming);
@@ -11452,7 +12610,7 @@ theme: 'system',
                 const incoming = snap.data().settings || {};
                 const local = JSON.parse(localStorage.getItem('appSettings') || '{}');
                 if (typeof local.theme === 'string') incoming.theme = local.theme;
-                ['phoneRemindDeadlines', 'phoneRemindDeadlinesMin', 'phoneRemindRepeats', 'phoneRemindRepeatsMin', 'widgetUpcomingDays', 'widgetTodayFirst'].forEach(k => {
+                ['phoneRemindDeadlines', 'phoneRemindDeadlinesMin', 'phoneRemindRepeats', 'phoneRemindRepeatsMin', 'widgetUpcomingDays', 'widgetFontSize', 'widgetTodayFirst'].forEach(k => {
                     if (local[k] !== undefined) incoming[k] = local[k];
                 });
                 const json = cloudStable(incoming);
@@ -11844,7 +13002,7 @@ theme: 'system',
             const threshold = appSettings.collapseHeightPx || 120;
             const fullHeight = text.scrollHeight;
             if (fullHeight > threshold) {
-                if (expandedTasks.has(li)) {
+                if (expandedTaskIds.has(li.dataset.id)) {
                     li.classList.remove('task-collapsed');
                     li.classList.add('task-expanded');
                     text.style.maxHeight = text.scrollHeight + 'px';
@@ -11951,22 +13109,98 @@ theme: 'system',
             }, 350);
         }
 
-        // переключить сворачивание; разворачивается одна задача за раз
-        function toggleCollapse(li) {
-            if (expandedTasks.has(li)) {
-                expandedTasks.delete(li);
-                applyCollapseToTask(li);
-                suppressTaskHover(li);
+        // Сворачивание длинной задачи, чей верх выше экрана, «уносило» всё
+        // наверх: карточка схлопывалась и всё, что ниже, уезжало на её место.
+        // Якорь (1.16.1): пока текст едет переходом (0.3с), страница
+        // докручивается ровно на изменение высоты — задачи НИЖЕ остаются на
+        // своих местах на экране, шеврон «Свернуть» не уходит из-под пальца
+        function keepTasksBelowAnchored(lis, applyFn, alignEl) {
+            const list = Array.isArray(lis) ? lis : [lis];
+            const startY = window.scrollY;
+            const startH = list.map(el => el.getBoundingClientRect().height);
+            // собственный скролл-анкоринг браузера (у панелей он и так
+            // отключён, но якорь может быть ВНЕ панели, напр. шапка
+            // календаря) дерётся с нашей компенсацией — гасим на время
+            const prevOverflowAnchor = document.documentElement.style.overflowAnchor;
+            document.documentElement.style.overflowAnchor = 'none';
+            if (applyFn) applyFn();
+            // выравнивание точки чтения (1.16.4): верх разворачиваемой
+            // задачи — к верхней границе экрана (маржин 8, как в
+            // keepExpandedTaskVisible) — иначе текст начинается выше экрана
+            // и читать нечего; смещение живёт в доплате к компенсации
+            let extra = 0;
+            if (alignEl) extra = alignEl.getBoundingClientRect().top - 8;
+            // мгновенная компенсация: переход может быть мгновенным или
+            // замороженным (окно перекрыто) — высота уже конечная
+            let dh = 0;
+            list.forEach((el, i) => { dh += el.getBoundingClientRect().height - startH[i]; });
+            window.scrollTo(0, Math.max(0, startY + dh + extra));
+            if (document.hidden) {
+                document.documentElement.style.overflowAnchor = prevOverflowAnchor;
                 return;
             }
+            const t0 = performance.now();
+            let prevDelta = null;
+            let stableFrames = 0;
+            const step = () => {
+                let dh = 0;
+                list.forEach((el, i) => { dh += el.getBoundingClientRect().height - startH[i]; });
+                // dh < 0 (сворачивание) — страница докручивается ВВЕРХ ровно
+                // на усохшую часть; dh > 0 — симметрично вниз
+                window.scrollTo(0, Math.max(0, startY + dh + extra));
+                if (prevDelta !== null && Math.abs(dh - prevDelta) < 0.5) stableFrames++; else stableFrames = 0;
+                prevDelta = dh;
+                // высота устоялась на три кадра — переход закончился; 500мс —
+                // перестраховочный потолок (переход 0.3с)
+                if (stableFrames < 3 && performance.now() - t0 < 500) requestAnimationFrame(step);
+                else document.documentElement.style.overflowAnchor = prevOverflowAnchor;
+            };
+            requestAnimationFrame(step);
+        }
+
+        // переключить сворачивание; разворачивается одна задача за раз
+        function toggleCollapse(li) {
+            if (expandedTaskIds.has(li.dataset.id)) {
+                expandedTaskIds.delete(li.dataset.id);
+                // якорь — захват стартовой высоты ДО схлопывания, компенсация
+                // сразу после него (applyFn)
+                keepTasksBelowAnchored(li, () => {
+                    applyCollapseToTask(li);
+                    suppressTaskHover(li);
+                });
+                return;
+            }
+            const others = [];
             document.querySelectorAll('#tasksBlocks li').forEach(other => {
-                if (other !== li && expandedTasks.has(other)) {
-                    expandedTasks.delete(other);
-                    applyCollapseToTask(other);
-                    suppressTaskHover(other);
+                if (other !== li && expandedTaskIds.has(other.dataset.id)) {
+                    expandedTaskIds.delete(other.dataset.id);
+                    others.push(other);
                 }
             });
-            expandedTasks.add(li);
+            expandedTaskIds.add(li.dataset.id);
+            if (others.length) {
+                // разворот с автосворачиванием другой развёрнутой (1.16.3):
+                // якорь КОМПЕНСИРУЕТ только схлопывание ВЫШЕ разворачиваемой —
+                // её усохшая высота докручивается, и верх разворачиваемой
+                // остаётся ровно там, где был на экране; текст растёт вниз
+                // из этой точки (1.16.5). Схлопывание НИЖЕ не компенсируется
+                // (1.16.8): оно не двигает верх разворачиваемой — докрутка
+                // на него уводила страницу наверх мимо обоих изменений.
+                // Выравнивание к границе экрана (1.16.4) и своя логика
+                // видимости — не нужны: то и другое даёт скачок
+                const othersAbove = others.filter(other =>
+                    other.compareDocumentPosition(li) & Node.DOCUMENT_POSITION_FOLLOWING);
+                keepTasksBelowAnchored(othersAbove, () => {
+                    others.forEach(other => {
+                        applyCollapseToTask(other);
+                        suppressTaskHover(other);
+                    });
+                    applyCollapseToTask(li);
+                    suppressTaskHover(li);
+                    suppressTaskSelection(li);
+                });
+                return;
+            }
             applyCollapseToTask(li);
             suppressTaskHover(li);
             suppressTaskSelection(li);
