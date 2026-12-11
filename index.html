@@ -585,7 +585,11 @@
             background-position: 0 0;
             background-repeat: no-repeat;
             transition: opacity 0.3s, transform 0.3s, max-height 0.4s, padding 0.4s, margin 0.4s, background-color 0.3s;
-            max-height: 1500px;
+            /* потолок высоты карточки (1.17.0: было 1500px — задача из 5000
+               знаков на узком экране длиннее и обрезалась/наезжала на соседей).
+               Для анимации удаления высоту фиксирует pinRemovingHeight, так что
+               потолок — только страховка раскладки */
+            max-height: 12000px;
             position: relative;
         }
         li[data-color="red"] { --task-label-color: var(--task-color-red); }
@@ -1155,6 +1159,8 @@
         li.completed .toggle-btn { color: var(--text-secondary); }
         li.completed .toggle-btn:hover { background-color: var(--accent-primary-bg); color: var(--accent-primary); }
         .drag-handle { color: var(--text-faint); cursor: grab; user-select: none; line-height: 1.5; display: inline-flex; align-items: center; height: 24px; -webkit-tap-highlight-color: transparent; }
+        /* клавиатурная перестановка: ручка получает фокус по Tab (1.17.0) */
+        .drag-handle:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 1px; border-radius: 4px; }
         .modal-overlay {
             display: none;
             position: fixed;
@@ -2167,7 +2173,7 @@ font-size: 14px;
             background-position: 0 0;
             background-repeat: no-repeat;
             cursor: default;
-            max-height: 1500px;
+            max-height: 12000px;
             position: relative;
             transition: opacity 0.3s, transform 0.3s, max-height 0.4s, padding 0.4s, margin 0.4s;
         }
@@ -2243,7 +2249,7 @@ font-size: 14px;
             .collapse-toggle:hover { color: var(--text-muted); background-color: transparent; }
             /* тач: «залипший» hover кнопок карточек не подсвечивает */
             .action-btn:hover { opacity: 0.5; background-color: transparent; }
-            .pin-btn:hover { color: var(--text-primary); }
+            .pin-btn:hover { color: var(--text-secondary); }
             .delete-btn:hover, .deadline-btn:hover, .toggle-btn:hover { color: var(--text-secondary); background-color: transparent; }
             li.completed .toggle-btn:hover { color: var(--text-secondary); background-color: transparent; }
             .task-actions .task-date:hover { color: var(--text-secondary); background-color: transparent; opacity: 0.5; }
@@ -2283,7 +2289,7 @@ font-size: 14px;
             .confirm-btn.cancel:hover { background-color: var(--bg-task-completed); }
             .confirm-btn.danger:hover { background-color: var(--text-danger); }
             .confirm-btn.primary:hover { background-color: var(--accent-primary); }
-            .task-overlay .overlay-cancel:hover { background: transparent; }
+            .task-overlay .overlay-cancel:hover { background: var(--text-danger); }
             .info-popup .info-popup-btn:hover { border-color: var(--border-input); }
             .info-popup .info-popup-btn.primary:hover { filter: none; }
             .modal-close-btn:hover { background: transparent; color: var(--text-secondary); }
@@ -2309,7 +2315,10 @@ font-size: 14px;
             .trash-actions button.restore-btn:hover { color: var(--text-secondary); }
             .trash-actions button.delete-forever-btn:hover { color: var(--text-secondary); }
             .trash-date:hover { color: var(--text-muted); }
-            .sort-btn:hover { color: var(--text-secondary); }
+            /* базовый цвет (приглушённый) и БЕЗ .active: правило той же
+               специфичности, что .sort-btn.active, стояло позже и снимало
+               акцентную подсветку активной сортировки после тапа (1.17.0) */
+            .sort-btn:hover:not(.active) { color: var(--text-muted); }
             .completed-sort-time:hover { color: var(--text-muted); }
         }
     </style>
@@ -2430,9 +2439,9 @@ font-size: 14px;
     </div>
 
     <div class="modal-overlay" id="completedModal">
-        <div class="modal modal-wide" role="dialog" aria-modal="true">
+        <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="completedModalTitle">
             <div class="modal-header">
-                <h3>Выполненные задачи (<span id="completedModalCount">0</span>)</h3>
+                <h3 id="completedModalTitle">Выполненные задачи (<span id="completedModalCount">0</span>)</h3>
                 <button class="modal-close-btn" id="closeCompletedBtn" title="Закрыть" aria-label="Закрыть">✕</button>
             </div>
             <div class="color-palette filter-palette" id="completedFilterPalette" style="display: none;"></div>
@@ -2456,9 +2465,9 @@ font-size: 14px;
     </div>
 
     <div class="modal-overlay" id="trashModal">
-        <div class="modal modal-wide" role="dialog" aria-modal="true">
+        <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="trashModalTitle">
             <div class="modal-header">
-                <h3>Корзина (<span id="trashModalCount">0</span>)</h3>
+                <h3 id="trashModalTitle">Корзина (<span id="trashModalCount">0</span>)</h3>
                 <div class="modal-header-actions">
                     <button class="clear-trash-btn" id="clearTrashBtn">Очистить корзину</button>
                     <button class="modal-close-btn" id="closeTrashBtn" title="Закрыть" aria-label="Закрыть">✕</button>
@@ -2478,7 +2487,7 @@ font-size: 14px;
     </div>
 
     <div class="modal-overlay" id="deadlineModal">
-        <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
             <div class="modal-header">
                 <h3 id="modalTitle">Установить дедлайн</h3>
                 <button class="modal-close-btn" id="cancelDeadlineBtn" title="Отмена (Esc)" aria-label="Отмена">✕</button>
@@ -2541,9 +2550,9 @@ font-size: 14px;
     </div>
 
     <div class="modal-overlay" id="settingsModal">
-        <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
             <div class="modal-header">
-                <h3>Настройки</h3>
+                <h3 id="settingsModalTitle">Настройки</h3>
                 <button class="modal-close-btn" id="closeSettingsBtn" title="Закрыть (Esc)" aria-label="Закрыть">✕</button>
             </div>
             <div class="modal-scroll">
@@ -3062,7 +3071,6 @@ const settingPhoneRemindRepeatsMin = document.getElementById('settingPhoneRemind
                 noDayMatches: 'В этом дне совпадений нет',
                 changeTimeTitle: 'Изменить время',
             invalidDay: 'Такого числа нет в этом месяце',
-                presetToday: 'Сегодня 23:59', presetTomorrow: 'Завтра 12:00', preset3days: '+3 дня', presetWeek: '+Неделя',
                 pToday: 'Сегодня', pTomorrow: 'Завтра', pDaysSuffix: 'дн.',
                 presetAdd: '＋ Сохранить текущий', presetEdit: 'Редактировать пресеты', presetDelete: 'Удалить',
                 deadlinePast: '⚠ Дедлайн не может быть в прошлом',
@@ -3118,18 +3126,20 @@ const settingPhoneRemindRepeatsMin = document.getElementById('settingPhoneRemind
                 autoConfirmOff: 'Выключено', autoConfirmOnTime: 'В момент срока',
                 autoConfirmEndOfDay: 'В конце дня',
                 calRowsLess: 'Меньше строк', calRowsMore: 'Больше строк', calFutureRepeats: 'Будущие повторы в календаре',
-                viewList: 'Список', viewCalendar: 'Календарь',
-                calToday: 'К текущей неделе', calNoDate: 'Без даты', calReset: 'Сбросить', toTop: 'Наверх', toBottom: 'Вниз',
+                calToday: 'К текущей неделе', calReset: 'Сбросить', toTop: 'Наверх', toBottom: 'Вниз',
+            calWeekEarlier: 'Неделей раньше', calWeekLater: 'Неделей позже',
+        calMonthEarlier: 'Месяц раньше', calMonthLater: 'Месяц позже',
+            moveTask: 'Переместить задачу (стрелки вверх и вниз)',
+            fieldDay: 'День', fieldMonth: 'Месяц', fieldYear: 'Год', fieldHour: 'Час', fieldMinute: 'Минута',
                 weekdaysShort: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
                 blockNavLabel: 'Полоска чипов', blockNavHint: 'быстрые переходы между блоками задач',
                 blockNavFloating: 'Плавающая', blockNavBetween: 'Между блоками', blockNavOff: 'Выключено',
                 calTodayCell: 'сегодня',
-                calNewTaskHint: 'Новая задача на:',
                 taskOne: 'задача', taskFew: 'задачи', taskMany: 'задач',
                 repeatDaily: 'Ежедневно', repeatWeekdays: 'По будням',
                 repeatWeekends: 'По выходным',
                 repeatWeekly: 'Еженедельно', repeatMonthly: 'Ежемесячно', repeatYearly: 'Ежегодно',
-                repeatHintEvery: 'Каждые', repeatDaysUnit: 'дн.',
+                repeatHintEvery: 'Каждые', 
                 pin: 'Закрепить', unpin: 'Открепить',
                 sortCreated: 'Создана', sortCompleted: 'Выполнена', sortTook: 'Заняло',
                 sortLeft: 'Оставалось',
@@ -3163,13 +3173,13 @@ const settingPhoneRemindRepeatsMin = document.getElementById('settingPhoneRemind
                 importError: 'Не удалось импортировать данные.', importFileError: 'Не удалось прочитать файл.',
                 exportError: 'Не удалось экспортировать данные.',
                 noTasksList: 'Отсутствует список задач', noTrash: 'Отсутствует корзина', noSettings: 'Отсутствуют настройки',
-                addedFullPrefix: 'Добавлено:', editedPrefix: 'Изменено:', tookPrefix: 'Заняло:', completedPrefix: 'Выполнено:',
+                editedPrefix: 'Изменено:', tookPrefix: 'Заняло:', 
                 deletedPrefix: 'Удалено:', deadlinePrefix: 'Дедлайн:',
-                deadlineRemaining: 'До дедлайна:', deadlineOverdue: 'Просрочено на:',
+                deadlineOverdue: 'Просрочено на:',
                 overdue: 'Просрочено', inTime: 'через', tomorrow: 'завтра', dayAfterTomorrow: 'послезавтра',
                 inWeek: 'неделю',
                 justNow: 'только что', minAgo: 'мин назад', hoursAgo: 'ч назад', yesterday: 'вчера', daysAgo: 'дн назад',
-                minShort: 'мин', hoursShort: 'ч', daysShort: 'дн.', lessMinute: 'менее минуты',
+                minShort: 'мин', hoursShort: 'ч', lessMinute: 'менее минуты',
                 setDeadline: 'Установить время', openCalendar: 'Открыть календарь',
                 voicePrompt: 'Продиктуйте задачу', voiceFailed: 'Не удалось распознать речь',
                 voiceUnavailable: 'Голосовой ввод недоступен', voiceBtnAria: 'Голосовой ввод задачи',
@@ -3217,7 +3227,6 @@ hideFarTasksHint: 'Задачи с дедлайном дальше указан�
                 noDayMatches: 'No matches in this day',
                 changeTimeTitle: 'Change time',
             invalidDay: 'This day does not exist in this month',
-                presetToday: 'Today 23:59', presetTomorrow: 'Tomorrow 12:00', preset3days: '+3 days', presetWeek: '+Week',
                 pToday: 'Today', pTomorrow: 'Tomorrow', pDaysSuffix: 'd',
                 presetAdd: '＋ Save current', presetEdit: 'Edit presets', presetDelete: 'Delete',
                 deadlinePast: '⚠ Deadline cannot be in the past',
@@ -3273,18 +3282,20 @@ hideFarTasksHint: 'Задачи с дедлайном дальше указан�
                 autoConfirmOff: 'Off', autoConfirmOnTime: 'When due',
                 autoConfirmEndOfDay: 'At end of day',
                 calRowsLess: 'Fewer rows', calRowsMore: 'More rows', calFutureRepeats: 'Future repeats in calendar',
-                viewList: 'List', viewCalendar: 'Calendar',
-                calToday: 'Back to current week', calNoDate: 'No date', calReset: 'Reset', toTop: 'Top', toBottom: 'Bottom',
+                calToday: 'Back to current week', calReset: 'Reset', toTop: 'Top', toBottom: 'Bottom',
+            calWeekEarlier: 'Week earlier', calWeekLater: 'Week later',
+        calMonthEarlier: 'Month earlier', calMonthLater: 'Month later',
+            moveTask: 'Move task (arrow up and down)',
+            fieldDay: 'Day', fieldMonth: 'Month', fieldYear: 'Year', fieldHour: 'Hour', fieldMinute: 'Minute',
                 weekdaysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
                 blockNavLabel: 'Chip strip', blockNavHint: 'quick navigation between task blocks',
                 blockNavFloating: 'Floating', blockNavBetween: 'Between blocks', blockNavOff: 'Off',
                 calTodayCell: 'today',
-                calNewTaskHint: 'New task on:',
                 taskOne: 'task', taskFew: 'tasks', taskMany: 'tasks',
                 repeatDaily: 'Daily', repeatWeekdays: 'Weekdays',
                 repeatWeekends: 'Weekends',
                 repeatWeekly: 'Weekly', repeatMonthly: 'Monthly', repeatYearly: 'Yearly',
-                repeatHintEvery: 'Every', repeatDaysUnit: 'days',
+                repeatHintEvery: 'Every', 
                 pin: 'Pin', unpin: 'Unpin',
                 sortCreated: 'Created', sortCompleted: 'Completed', sortTook: 'Took',
                 sortLeft: 'Remaining',
@@ -3318,13 +3329,13 @@ hideFarTasksHint: 'Задачи с дедлайном дальше указан�
                 importError: 'Failed to import data.', importFileError: 'Failed to read the file.',
                 exportError: 'Failed to export data.',
                 noTasksList: 'Task list is missing', noTrash: 'Trash is missing', noSettings: 'Settings are missing',
-                addedFullPrefix: 'Added:', editedPrefix: 'Edited:', tookPrefix: 'Took:', completedPrefix: 'Completed:',
+                editedPrefix: 'Edited:', tookPrefix: 'Took:', 
                 deletedPrefix: 'Deleted:', deadlinePrefix: 'Deadline:',
-                deadlineRemaining: 'Time to deadline:', deadlineOverdue: 'Overdue by:',
+                deadlineOverdue: 'Overdue by:',
                 overdue: 'Overdue', inTime: 'in', tomorrow: 'tomorrow', dayAfterTomorrow: 'in 2 days',
                 inWeek: 'a week',
                 justNow: 'just now', minAgo: 'min ago', hoursAgo: 'h ago', yesterday: 'yesterday', daysAgo: 'days ago',
-                minShort: 'min', hoursShort: 'h', daysShort: 'd', lessMinute: 'less than a minute',
+                minShort: 'min', hoursShort: 'h', lessMinute: 'less than a minute',
                 setDeadline: 'Set time', openCalendar: 'Open calendar',
                 voicePrompt: 'Dictate a task', voiceFailed: 'Could not recognize speech',
                 voiceUnavailable: 'Voice input unavailable', voiceBtnAria: 'Voice task input',
@@ -3462,7 +3473,10 @@ theme: 'system',
         // если не отменить — выполняет performMove.
         // Отсчёт идёт сразу на всех карточках задачи: оригинале и клонах в закреплённых
         function getTaskInstances(li) {
-            if (li.dataset.id) {
+            // строка КОРЗИНЫ всегда одна (1.17.0): её data-id совпадает с id
+            // задачи — если такая же карточка есть в активных списках (призрак
+            // «и в активных, и в корзине»), отсчёт вешался на чужие карточки
+            if (li.dataset.id && !li.classList.contains('trash-item')) {
                 const esc = CSS.escape(li.dataset.id);
                 const found = [
                     ...pinnedList.querySelectorAll('li[data-id="' + esc + '"]'),
@@ -3502,6 +3516,15 @@ theme: 'system',
                 stopCountdown();
                 performMove();
             };
+            // отмена отсчёта (1.17.0): кнопка «Отмена» на карточке и внешний
+            // вызывающий код — например, правка, чьё подтверждение отмены
+            // ещё тикает, уже закрылась сохранением
+            const cancelCountdown = () => {
+                if (!activeMoves.has(finish)) return;
+                activeMoves.delete(finish);
+                clearInterval(interval);
+                stopCountdown();
+            };
             activeMoves.add(finish);
             const interval = setInterval(() => {
                 secondsLeft--;
@@ -3511,11 +3534,10 @@ theme: 'system',
             overlays.forEach(overlay => {
                 overlay.querySelector('.overlay-cancel').addEventListener('click', function(e) {
                     e.stopPropagation();
-                    activeMoves.delete(finish);
-                    clearInterval(interval);
-                    stopCountdown();
+                    cancelCountdown();
                 });
             });
+            return cancelCountdown;
         }
 
         // WebView в фоне ставит таймеры на паузу (MainActivity.onPause →
@@ -3549,12 +3571,12 @@ theme: 'system',
             return () => cancelAnimationFrame(stop);
         }
 
-        // переход max-height от базовых 1500px почти всю анимацию держит
+        // переход max-height от базового потолка почти всю анимацию держит
         // полный размер и схлопывает карточку в последних кадрах; фиксируем
         // реальную высоту, чтобы removing сжимал её с первого кадра. Inline-
         // фиксацию делаем с transition:none — иначе фиксация сама запускает
-        // переход 1500px→высота, и removing стартует с текущего значения
-        // того перехода (1500px — ни одного кадра между ними не было)
+        // переход потолок→высота, и removing стартует с текущего значения
+        // того перехода (потолок — ни одного кадра между ними не было)
         function pinRemovingHeight(li) {
             li.style.transition = 'none';
             li.style.maxHeight = li.offsetHeight + 'px';
@@ -3597,6 +3619,8 @@ theme: 'system',
                     setTimeout(() => li.classList.remove('appearing'), 1500);
                 }
                 if (afterMove) afterMove();
+                // пересборка, отложенная на время полёта карточки, — сразу
+                if (sync.domDirty) syncScheduleDom();
             };
             // скрытая страница: таймеры стоят (WebView.onPause) — довершаем
             // синхронно, иначе сохранение/виджет не дождутся
@@ -3617,6 +3641,8 @@ theme: 'system',
                 li.remove();
                 if (wasInDeadline) calendarCloseIfSelectedDayEmpty();
                 if (afterRemove) afterRemove();
+                // пересборка, отложенная на время полёта карточки, — сразу
+                if (sync.domDirty) syncScheduleDom();
             };
             // скрытая страница: таймеры стоят (WebView.onPause) — довершаем
             // синхронно, иначе сохранение/виджет не дождутся
@@ -3681,6 +3707,11 @@ theme: 'system',
                 farSectionOpen = true;
                 applyFarSectionState();
             }
+            li.classList.remove('highlight-fade');
+            // карточку подсветили заново, пока с прошлой подсветки ещё тикал
+            // таймер уборки классов (новый срок поставили сразу после
+            // добавления) — таймер снял бы «держание» с свежей подсветки
+            if (li._highlightTimer) { clearTimeout(li._highlightTimer); li._highlightTimer = null; }
             li.classList.add('highlight-hold');
             heldHighlights.add(li);
             if (highlightFadeArmed) return;
@@ -3706,7 +3737,11 @@ theme: 'system',
                 heldHighlights.forEach(function(held) {
                     if (!held.isConnected) return;
                     held.classList.add('highlight-fade');
-                    setTimeout(function() { held.classList.remove('appearing', 'highlight-hold', 'highlight-fade'); }, 2100);
+                    if (held._highlightTimer) clearTimeout(held._highlightTimer);
+                    held._highlightTimer = setTimeout(function() {
+                        held._highlightTimer = null;
+                        held.classList.remove('appearing', 'highlight-hold', 'highlight-fade');
+                    }, 2100);
                 });
                 heldHighlights.clear();
             };
@@ -4012,6 +4047,8 @@ theme: 'system',
             // строки за клавиатуру)
             textarea._caretLineVisible = caretLineVisible;
             textarea._centerCursor = centerCursorOnScreen;
+            // странице уходить (pagehide) — правка сохраняется этим же кодом
+            textarea._saveEdit = saveEdit;
 
             textarea.addEventListener('keydown', function(e) {
                 if (e.key === 'Enter') {
@@ -4105,6 +4142,7 @@ theme: 'system',
             function saveEdit() {
                 if (saved) return;
                 saved = true;
+                stopEditWarn(li);
                 const newText = textarea.value.trim();
                 exitEdit();
                 if (newText === '' || newText === originalText) {
@@ -4139,17 +4177,21 @@ theme: 'system',
                 saveTasks(freshTaskEntry(li.dataset.id));
                 updateCollapseState();
                 applySearch();
+                // пересборка, отложенная на время правки, — сразу
+                if (sync.domDirty) syncScheduleDom();
             }
 
             // отменить правку: вернуть исходный текст
             function cancelEdit() {
                 saved = true;
+                stopEditWarn(li);
                 exitEdit();
                 textarea.replaceWith(createTaskTextSpan(originalText));
                 // закрытие правки — сохранение (1.12.2); fresh — слияние
                 // нетекстовых полей, изменённых в облаке за время правки (1.12.3)
                 saveTasks(freshTaskEntry(li.dataset.id));
                 updateCollapseState();
+                if (sync.domDirty) syncScheduleDom();
             }
 
             const liMouseDownHandler = function(e) {
@@ -4447,6 +4489,16 @@ theme: 'system',
             return buttons;
         }
 
+        // снять тикающее подтверждение отмены правки (1.17.0): правку
+        // закрыли иначе — сохранением («Готово», Enter, уход фокуса, «Назад»),
+        // — а отсчёт «Изменения удалятся» продолжал висеть на карточке,
+        // держал её недоступной и по истечении повторно звал cancelEdit
+        function stopEditWarn(li) {
+            const stop = li._editWarnStop;
+            li._editWarnStop = null;
+            if (stop) stop();
+        }
+
         function createEditToolbar(textarea, autoResize, saveEdit, cancelEdit, originalText) {
             const toolbar = document.createElement('div');
             toolbar.className = 'edit-toolbar';
@@ -4473,7 +4525,7 @@ theme: 'system',
                 const li = btnCancel.closest('li');
                 if (!li) return;
                 if (textarea.value === originalText) { cancelEdit(); return; }
-                scheduleMove(li, '✕', t('cancelEditWarn'), () => cancelEdit());
+                li._editWarnStop = scheduleMove(li, '✕', t('cancelEditWarn'), () => cancelEdit());
             });
 
             const btnFinish = document.createElement('button');
@@ -4790,6 +4842,15 @@ theme: 'system',
                 if (infoEl) infoEl.setAttribute('aria-label', t('taskInfo'));
                 const del = li.querySelector('.delete-btn');
                 if (del) setIconLabel(del, t('moveToTrash'));
+                // кнопка «Установить время» у задач без срока (1.17.0: после
+                // смены языка оставалась с подписью прежнего языка)
+                const dl = li.querySelector('.deadline-btn');
+                if (dl) setIconLabel(dl, t('setDeadline'));
+            });
+            // ручка перетаскивания — фокусируемая кнопка (1.17.0): её подпись
+            // для скринридера переводится вместе с остальными
+            document.querySelectorAll('#tasksBlocks .drag-handle').forEach(handle => {
+                if (handle.hasAttribute('aria-label')) handle.setAttribute('aria-label', t('moveTask'));
             });
             const sortLabels = { created: t('sortCreated'), completed: t('sortCompleted'), took: t('sortTook'), left: t('sortLeft') };
             document.querySelectorAll('#completedSortRow .sort-btn').forEach(btn => {
@@ -4813,6 +4874,16 @@ theme: 'system',
             updatePhoneButtons();
         setIconLabel(document.getElementById('calRowsMinus'), t('calRowsLess'));
         document.getElementById('calFutureRepeats').setAttribute('aria-label', t('calFutureRepeats'));
+        // стрелки листания недель и поля даты/времени в окне дедлайна:
+        // подписи для скринридеров тоже переводятся (1.17.0 — стояли только
+        // русские, вшитые в разметку)
+        document.getElementById('calTasksPrev').setAttribute('aria-label', t('calWeekEarlier'));
+        document.getElementById('calTasksNext').setAttribute('aria-label', t('calWeekLater'));
+            // стрелки листания месяцев в календаре окна дедлайна (‹ ›)
+            document.getElementById('calPrevMonth').setAttribute('aria-label', t('calMonthEarlier'));
+            document.getElementById('calNextMonth').setAttribute('aria-label', t('calMonthLater'));
+        [['dayInput', 'fieldDay'], ['monthInput', 'fieldMonth'], ['yearInput', 'fieldYear'], ['hourInput', 'fieldHour'], ['minuteInput', 'fieldMinute']]
+            .forEach(([id, key]) => document.getElementById(id).setAttribute('aria-label', t(key)));
         setIconLabel(document.getElementById('calRowsPlus'), t('calRowsMore'));
         document.getElementById('blockNavLabel').textContent = t('blockNavLabel');
         document.getElementById('blockNavHint').textContent = t('blockNavHint');
@@ -4984,7 +5055,9 @@ theme: 'system',
             try {
                 const s = localStorage.getItem('appSettings');
                 if (s) {
-                    const parsed = JSON.parse(s);
+                    let parsed = JSON.parse(s);
+                    // битый объект (null/массив из чужого импорта) — как пустые настройки
+                    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) parsed = {};
                     // миграция: ограничение длины задачи больше не настраивается
                     // (потолок 5000 зашит)
                     delete parsed.maxTaskLength;
@@ -5119,9 +5192,12 @@ theme: 'system',
             settingPhoneRemindDeadlinesMin.value = String(appSettings.phoneRemindDeadlinesMin);
             settingPhoneRemindRepeats.checked = appSettings.phoneRemindRepeats !== false;
             settingPhoneRemindRepeatsMin.value = String(appSettings.phoneRemindRepeatsMin);
-            settingWidgetUpcoming.value = String(appSettings.widgetUpcomingDays);
-            settingWidgetFont.value = String(appSettings.widgetFontSize);
-            settingWidgetTodayFirst.checked = appSettings.widgetTodayFirst === true;
+            // явные ссылки (1.17.0): переменные не объявлены — работали только
+            // за счёт именованного доступа window[id]; в строгом окружении
+            // открытие настроек падало бы с ReferenceError
+            document.getElementById('settingWidgetUpcoming').value = String(appSettings.widgetUpcomingDays);
+            document.getElementById('settingWidgetFont').value = String(appSettings.widgetFontSize);
+            document.getElementById('settingWidgetTodayFirst').checked = appSettings.widgetTodayFirst === true;
             settingBlockNav.value = appSettings.blockNavMode || 'floating';
             updateNewTaskPositionBtn();
             // статусы разрешений на момент открытия настроек:
@@ -5172,7 +5248,7 @@ theme: 'system',
                     const data = JSON.parse(e.target.result);
                     if (!Array.isArray(data.tasks)) throw new Error(t('noTasksList'));
                     if (!Array.isArray(data.trash)) throw new Error(t('noTrash'));
-                    if (typeof data.settings !== 'object') throw new Error(t('noSettings'));
+                    if (!data.settings || typeof data.settings !== 'object' || Array.isArray(data.settings)) throw new Error(t('noSettings'));
                     if (hasUserData()) {
                         const ok = await showConfirm(t('importConfirm'), 'primary');
                         if (!ok) return;
@@ -5203,6 +5279,10 @@ theme: 'system',
                 localStorage.removeItem('myTasks');
                 localStorage.removeItem('trashTasks');
                 localStorage.removeItem('appSettings');
+                // и в памяти (1.17.0): diff ниже сравнивает настройки с тенью —
+                // со старыми в памяти он не видел изменения, и облако хранило
+                // прежние настройки (порядки задач с id удалённых) до правки
+                appSettings = { ...defaultSettings };
                 taskInput.value = '';
                 autoResizeTextarea();
                 updateAddButton();
@@ -5517,7 +5597,9 @@ theme: 'system',
                 if (!(aeB && (aeB.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(aeB.tagName)))) {
                     e.preventDefault();
                     taskInput.focus();
-                    taskInput.value = taskInput.value.slice(0, -1);
+                    // по кодовым точкам (1.17.0): slice(0, -1) оставлял половинку
+                    // эмодзи (суррогатной пары) — в поле появлялся битый символ
+                    taskInput.value = Array.from(taskInput.value).slice(0, -1).join('');
                     taskInput.setSelectionRange(taskInput.value.length, taskInput.value.length);
                     taskInput.dispatchEvent(new Event('input', { bubbles: true }));
                     return;
@@ -5621,8 +5703,7 @@ theme: 'system',
         addDeadlineBtn.addEventListener('click', function() {
             if (addDeadlineBtn.classList.contains('inactive')) { focusTaskInput(); return; }
             currentEditingTask = null;
-            modalTitle.dataset.key = 'deadlineTitle';
-            modalTitle.textContent = t('deadlineTitle');
+            setDeadlineModalTitle('deadlineTitle');
             // голос запланировал срок (1.14.0) — окно открывается НА нём:
             // «Добавить задачу на: …» покажет запланированные дату и повтор
             openDeadlineModal(null, pendingDeadline);
@@ -5988,7 +6069,10 @@ theme: 'system',
 
             if (deadlineModal.classList.contains('active')) {
                 const ae = document.activeElement;
-                const isIn = ae && ae.tagName === 'INPUT' && ae.classList.contains('spinner-input-compact');
+                // любое поле ввода: Delete в текстовом поле пресета правит
+                // текст, а не снимает дедлайн (1.17.0 — считались только
+                // счётчики даты/времени)
+                const isIn = !!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName));
                 const calendar = document.getElementById('customCalendar');
                 const calendarOpen = calendar && calendar.classList.contains('open');
                 const focusInsideCalendar = calendarOpen && calendar.contains(document.activeElement);
@@ -6014,6 +6098,10 @@ theme: 'system',
                     }
 
                     e.preventDefault();
+                    // набранное в счётчике даты/времени ещё не зафиксировано
+                    // (это делает blur): снимаем фокус поля ДО действия,
+                    // иначе «Добавить/Сохранить» уходил со значением до ввода
+                    if (isIn && ae.blur) ae.blur();
                     if (currentEditingTask === null) addTaskFromModalBtn.click();
                     else saveDeadline();
                 }
@@ -6266,16 +6354,8 @@ theme: 'system',
             // сам через пару секунд (1.13.2). Программные подскроллы (фокус
             // задачи, scrollIntoView, ensureScrollRoom) без ввода пикер не
             // закрывают: открывали через тап — тап считает только touch/колесо
-            let lastScrollInput = 0;
-            const armScrollInput = () => { lastScrollInput = Date.now(); };
-            ['touchstart', 'touchmove', 'wheel', 'pointerdown'].forEach(ev => {
-                window.addEventListener(ev, armScrollInput, { capture: true, passive: true, signal: controller.signal });
-            });
-            window.addEventListener('keydown', function(e) {
-                if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].indexOf(e.key) !== -1) armScrollInput();
-            }, { capture: true, signal: controller.signal });
             window.addEventListener('scroll', function() {
-                if (Date.now() - lastScrollInput < 1000) closePicker();
+                if (liveScrollRecent()) closePicker();
             }, {
                 capture: true,
                 passive: true,
@@ -6296,12 +6376,29 @@ theme: 'system',
             applySearch();
         }
 
+        // «живой» ввод прокрутки (1.17.0): палитра меток и карточка-подсказка
+        // реагируют на скролл только если пользователь реально крутил —
+        // пальцем, колесом, полосой, клавишами — за последнюю секунду.
+        // Программные подскроллы и кламп scrollY после ужимания страницы
+        // (истёк отсчёт удаления/выполнения другой задачи) — не ввод
+        let lastLiveScrollInput = 0;
+        (function armLiveScrollInput() {
+            const arm = () => { lastLiveScrollInput = Date.now(); };
+            ['touchstart', 'touchmove', 'wheel', 'pointerdown'].forEach(ev => {
+                window.addEventListener(ev, arm, { capture: true, passive: true });
+            });
+            window.addEventListener('keydown', function(e) {
+                if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].indexOf(e.key) !== -1) arm();
+            }, { capture: true });
+        })();
+        const liveScrollRecent = () => Date.now() - lastLiveScrollInput < 1000;
+
         // Всплывающая карточка с полными временами выполненной задачи
         let taskInfoPopup = null;
         function onDocClickCloseInfo(e) {
             if (taskInfoPopup && !taskInfoPopup.contains(e.target) && !e.target.closest('.task-completed-info')) {
                 // повторный клик по тому же времени не гасим здесь —
-                // его обработает тоггл в обработчике списка
+                // его обработит тоггл в обработчике списка
                 if (taskInfoPopup._anchor && taskInfoPopup._anchor === e.target.closest('.task-completed-info, .trash-date, .task-date, .deadline-display')) return;
                 closeTaskInfoPopup();
                 // клик по «пустому месту» с открытой карточкой закрывает только её:
@@ -6315,13 +6412,37 @@ theme: 'system',
         function onEscCloseInfo(e) {
             if (e.key === 'Escape') { e.preventDefault(); closeTaskInfoPopup(); }
         }
+        // скролл: живой — закрыть; программный — карточка следует за якорем
+        // (она position:fixed, а якорь уехал). Раньше закрывалась на ЛЮБОЙ
+        // скролле: ужимание страницы после чужого отсчёта гасило её саму
+        function onScrollInfo() {
+            if (liveScrollRecent()) { closeTaskInfoPopup(); return; }
+            positionInfoPopup();
+        }
         function closeTaskInfoPopup() {
             if (!taskInfoPopup) return;
             taskInfoPopup.remove();
             taskInfoPopup = null;
             document.removeEventListener('click', onDocClickCloseInfo, true);
             document.removeEventListener('keydown', onEscCloseInfo, true);
-            window.removeEventListener('scroll', closeTaskInfoPopup, true);
+            window.removeEventListener('scroll', onScrollInfo, true);
+        }
+        // карточка у якоря: под ним, не влезает — над ним; якорь ушёл из DOM
+        // (пересборка списка) или с экрана — карточка больше не нужна
+        function positionInfoPopup() {
+            const popup = taskInfoPopup;
+            if (!popup) return;
+            const anchor = popup._anchor;
+            if (!anchor || !anchor.isConnected) { closeTaskInfoPopup(); return; }
+            const r = anchor.getBoundingClientRect();
+            if (r.bottom < 0 || r.top > window.innerHeight) { closeTaskInfoPopup(); return; }
+            const pw = popup.offsetWidth;
+            const ph = popup.offsetHeight;
+            let top = r.bottom + 8;
+            if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 8);
+            let left = Math.min(Math.max(8, r.left), window.innerWidth - pw - 8);
+            popup.style.top = top + 'px';
+            popup.style.left = left + 'px';
         }
         // общий механизм всплывающей карточки: rows — пары [подпись, значение],
         // buttons — необязательные действия [{ label, primary?, action }]
@@ -6356,19 +6477,20 @@ theme: 'system',
                 popup.appendChild(actions);
             }
             document.body.appendChild(popup);
-            const r = anchor.getBoundingClientRect();
-            const pw = popup.offsetWidth;
-            const ph = popup.offsetHeight;
-            let top = r.bottom + 8;
-            if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 8);
-            let left = Math.min(Math.max(8, r.left), window.innerWidth - pw - 8);
-            popup.style.top = top + 'px';
-            popup.style.left = left + 'px';
             taskInfoPopup = popup;
             taskInfoPopup._anchor = anchor; // для тоггла повторным кликом по тому же времени
+            positionInfoPopup();
             document.addEventListener('click', onDocClickCloseInfo, true);
             document.addEventListener('keydown', onEscCloseInfo, true);
-            window.addEventListener('scroll', closeTaskInfoPopup, { capture: true, passive: true });
+            window.addEventListener('scroll', onScrollInfo, { capture: true, passive: true });
+        }
+
+        // заголовок окна дедлайна: текст и ключ — парой (смена языка при
+        // открытой модалке переводит по ключу, applyLanguage); раньше часть
+        // callers ставила только текст, и ключ оставался от прошлого окна
+        function setDeadlineModalTitle(key) {
+            modalTitle.dataset.key = key;
+            modalTitle.textContent = t(key);
         }
 
         // карточка выполненной задачи: все времена её жизненного цикла
@@ -6396,6 +6518,9 @@ theme: 'system',
         // Открывается кликом по плашке дедлайна (кнопка ⓘ убрана);
         // «Изменить время» ведёт в окно дедлайна
         function showActiveInfoPopup(anchor, li) {
+            // карточку открыли с клона в закреплённых — правим оригинал:
+            // currentEditingTask с клона уводил окно дедлайна на копию
+            li = resolveTaskLi(li);
             const dateEl = li.querySelector('.task-date');
             const chip = li.querySelector('.deadline-display');
             const rule = parseRepeatRule(li.dataset.repeat);
@@ -6409,12 +6534,7 @@ theme: 'system',
                 action: () => {
                     closeTaskInfoPopup();
                     currentEditingTask = li;
-                    if (chip) {
-                        modalTitle.dataset.key = 'changeDeadlineTitle';
-                        modalTitle.textContent = t('changeDeadlineTitle');
-                    } else {
-                        modalTitle.textContent = t('deadlineTitle');
-                    }
+                    setDeadlineModalTitle(chip ? 'changeDeadlineTitle' : 'deadlineTitle');
                     openDeadlineModal(li, chip ? chip.dataset.deadline : null);
                 }
             }];
@@ -6849,8 +6969,11 @@ theme: 'system',
                     const rows2 = Math.min(8, Math.max(1, appSettings.calRows || 3));
                     const wS2 = new Date(calWindowStart);
                     const wE2 = new Date(wS2); wE2.setDate(wE2.getDate() + rows2 * 7 - 1);
-                    if (nd2 < wS2) { calWeekOffset -= Math.ceil((wS2 - nd2) / (7 * 86400000)); renderTasksCalendar(); }
-                    else if (nd2 > wE2) { calWeekOffset += Math.ceil((nd2 - wE2) / (7 * 86400000)); renderTasksCalendar(); }
+                    // неделя = 7 календарных дней, а не 168 часов: через переход летнего/
+                    // зимнего времени в ней 167 или 169 часов, и «N недель» по часам
+                    // на дистанции от двух недель ошибалось на неделю (1.17.0)
+                    if (nd2 < wS2) { calWeekOffset -= Math.ceil(Math.round((wS2 - nd2) / 86400000) / 7); renderTasksCalendar(); }
+                    else if (nd2 > wE2) { calWeekOffset += Math.ceil(Math.round((nd2 - wE2) / 86400000) / 7); renderTasksCalendar(); }
                 }
                 startDotFlight(flight, newDs);
                 return;
@@ -6861,8 +6984,8 @@ theme: 'system',
             const wS = new Date(calWindowStart);
             const wE = new Date(wS); wE.setDate(wE.getDate() + rows * 7 - 1);
             // если новая дата вне окна — сдвинуть окно, чтобы день был виден
-            if (nd < wS) { calWeekOffset -= Math.ceil((wS - nd) / (7 * 86400000)); renderTasksCalendar(); }
-            else if (nd > wE) { calWeekOffset += Math.ceil((nd - wE) / (7 * 86400000)); renderTasksCalendar(); }
+            if (nd < wS) { calWeekOffset -= Math.ceil(Math.round((wS - nd) / 86400000) / 7); renderTasksCalendar(); }
+            else if (nd > wE) { calWeekOffset += Math.ceil(Math.round((nd - wE) / 86400000) / 7); renderTasksCalendar(); }
             const cell = findCalendarCell(nd);
             if (cell) {
                 cell.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -7257,7 +7380,7 @@ theme: 'system',
                 if (e.target.closest('.pin-btn')) { togglePin(resolveTaskLi(li)); return; }
                 if (e.target.closest('.deadline-btn')) {
                     currentEditingTask = resolveTaskLi(li);
-                    modalTitle.textContent = t('deadlineTitle');
+                    setDeadlineModalTitle('deadlineTitle');
                     openDeadlineModal(currentEditingTask, null);
                     return;
                 }
@@ -7288,6 +7411,8 @@ theme: 'system',
                 if (taskList.classList.contains('search-active')) { e.preventDefault(); return; }
                 if (li.querySelector('.task-color-picker')) { e.preventDefault(); return; }
                 draggedElement = li;
+                // страховка от пересборки посреди драга (см. endMainDrag)
+                li.addEventListener('dragend', endMainDrag, { once: true });
 
                 // на таче Android/WebView игнорирует setDragImage: поверх нашего
                 // призрака рисуется системная картинка перетаскивания, задача
@@ -7365,8 +7490,6 @@ theme: 'system',
             }
 
             function updateDropIndicator(targetLi, position) {
-                window.__udi = (window.__udi || 0) + 1;
-                window.__udiArgs = [targetLi ? (targetLi.querySelector('.task-text') || {}).textContent : null, position];
                 if (currentDropTarget === targetLi && currentDropPosition === position) return;
                 document.querySelectorAll('.drag-over-top').forEach(el => {
                     el.classList.remove('drag-over-top');
@@ -7516,6 +7639,17 @@ theme: 'system',
                 e.preventDefault();
                 if (!draggedElement) return;
                 stopAutoScroll();
+                // источник пересобрали посреди драга — узел оторван от DOM:
+                // вставка оторванного узла даст дубль рядом со свежей копией
+                // с тем же id. Подменяем на живую карточку; её нет — драг
+                // просто заканчивается (1.17.0, у закреплённых — с 1.13.3)
+                if (!draggedElement.isConnected) {
+                    const fresh = draggedElement.dataset.id
+                        ? taskList.querySelector('li[data-id="' + CSS.escape(draggedElement.dataset.id) + '"]')
+                        : null;
+                    if (!fresh) { endMainDrag(); return; }
+                    draggedElement = fresh;
+                }
                 const targetWithIndicator = document.querySelector('.drag-over-top');
                 const dropAtEnd = targetWithIndicator && targetWithIndicator.dataset.dropAtEnd === 'true';
                 const items = Array.from(taskList.children);
@@ -7578,7 +7712,7 @@ theme: 'system',
                 e.preventDefault();
             });
 
-            taskList.addEventListener('dragend', function() {
+            function endMainDrag() {
                 stopAutoScroll();
                 if (dragGhost) {
                     dragGhost.remove();
@@ -7589,6 +7723,43 @@ theme: 'system',
                     draggedElement = null;
                 }
                 updateDropIndicator(null, null);
+            }
+            // делегированный dragend (живёт на списке) и прямой на источнике
+            // — оба идемпотентны. Прямой нужен, если источник пересобрали
+            // посреди драга: узел оторван от DOM, событие на нём не всплывёт
+            // к списку — призрак завис бы до обновления страницы (тот же
+            // механизм, что у закреплённых, 1.13.3)
+            taskList.addEventListener('dragend', endMainDrag);
+            // перестановка с клавиатуры (1.17.0): ручка перетаскивания —
+            // фокусируемая кнопка, ↑/↓ двигают задачу в ручном порядке
+            // «без дедлайна» (то же, что перетаскивание мышью/пальцем).
+            // В режиме поиска порядок не меняется — как у обычного драга
+            taskList.addEventListener('keydown', function(e) {
+                if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+                const handle = e.target.closest('.drag-handle');
+                if (!handle) return;
+                const li = handle.closest('li');
+                if (!li || !li.classList.contains('draggable-task') || taskList.classList.contains('search-active')) return;
+                const wasFocused = document.activeElement === handle;
+                const hidden = x => x.classList.contains('search-hidden');
+                if (e.key === 'ArrowUp') {
+                    let prev = li.previousElementSibling;
+                    while (prev && hidden(prev)) prev = prev.previousElementSibling;
+                    if (!prev) return;
+                    taskList.insertBefore(li, prev);
+                } else {
+                    let next = li.nextElementSibling;
+                    while (next && hidden(next)) next = next.nextElementSibling;
+                    if (!next) return;
+                    taskList.insertBefore(li, next.nextElementSibling);
+                }
+                e.preventDefault();
+                rebuildNoDeadlineOrder();
+                saveTasks();
+                // перестановка переносит узел, и Chromium при этом роняет фокус
+                // с ручки — вернули бы её, иначе второе нажатие стрелки некому
+                // обрабатывать (переставлять пришлось бы заново через Tab)
+                if (wasFocused) handle.focus({ preventScroll: true });
             });
 
             // перетаскивание прикреплённых ВНУТРИ блока закреплённых: меняется
@@ -7620,7 +7791,6 @@ theme: 'system',
                 if (!li || !li.classList.contains('clone-task') || li.classList.contains('search-hidden')) { e.preventDefault(); return; }
                 if (li.querySelector('.task-color-picker')) { e.preventDefault(); return; }
                 draggedPinnedClone = li;
-                window.__pinStart = (window.__pinStart || 0) + 1;
                 // страховка от пересборки списка посреди драга (см. syncPinnedClones):
                 // dragend на самом узле срабатывает даже если узел оторван от DOM
                 li.addEventListener('dragend', endPinnedDrag, { once: true });
@@ -7650,7 +7820,6 @@ theme: 'system',
             });
 
             pinnedList.addEventListener('dragover', function(e) {
-                window.__pinOver = (window.__pinOver || 0) + 1;
                 if (!draggedPinnedClone) return;
                 e.preventDefault();
                 e.dataTransfer.dropEffect = 'move';
@@ -7681,10 +7850,13 @@ theme: 'system',
                 if (!targetWithIndicator || targetWithIndicator === draggedPinnedClone) return;
                 if (dropAtEnd) pinnedList.appendChild(draggedPinnedClone);
                 else pinnedList.insertBefore(draggedPinnedClone, targetWithIndicator);
-                // новый порядок закреплённых — в настройки
+                // новый порядок закреплённых — в настройки и в виджет (1.17.0:
+                // снимок виджета не обновлялся после перестановки — на рабочем
+                // столе оставался прежний порядок до следующего действия)
                 appSettings.pinnedOrder = Array.from(pinnedList.querySelectorAll('li.clone-task'))
                     .map(c => c.dataset.id).filter(Boolean);
                 saveSettings();
+                sendWidgetData();
             });
 
             pinnedList.addEventListener('dragend', function() {
@@ -8424,8 +8596,12 @@ theme: 'system',
             const c = fieldConfig[field];
             const min = typeof c.min === 'function' ? c.min() : c.min;
             const max = typeof c.max === 'function' ? c.max() : c.max;
-            if (isNaN(val)) val = min;
-            if (field === 'year' && el.value.length <= 2) val = 2000 + val;
+            const empty = isNaN(val);
+            // двухзначный год — сокращение («27» → 2027); ОЧИЩЕННОЕ поле —
+            // не сокращение: было «NaN → минимум → 2000 + 2026 → потолок», и
+            // пустое поле превращалось в 2031 (1.17.0)
+            if (field === 'year' && !empty && el.value.length <= 2) val = 2000 + val;
+            if (empty) val = min;
             if (val < min) val = min;
             if (field === 'day' && val > 31) val = 31;
             if (val > max && field !== 'day') val = max;
@@ -8544,21 +8720,6 @@ theme: 'system',
             pickerWarning.classList.remove('visible');
         }
 
-        function formatDuration(ms) {
-            if (ms < 0) ms = 0;
-            const m = Math.floor(ms / 60000);
-            const h = Math.floor(m / 60);
-            const d = Math.floor(h / 24);
-            if (d > 0) {
-                return h % 24 > 0 ? `${d} ${t('daysShort')} ${h % 24} ${t('hoursShort')}` : `${d} ${t('daysShort')}`;
-            }
-            if (h > 0) {
-                return m % 60 > 0 ? `${h} ${t('hoursShort')} ${m % 60} ${t('minShort')}` : `${h} ${t('hoursShort')}`;
-            }
-            if (m > 0) return `${m} ${t('minShort')}`;
-            return t('lessMinute');
-        }
-
         function formatShortDateTime(d) {
             return d.toLocaleString(localeStr(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
         }
@@ -8624,7 +8785,7 @@ theme: 'system',
                 completed: false,
                 createdAt: new Date().toISOString(),
                 deadline: pendingDeadline,
-                repeat: pendingRepeat,
+                repeat: withMonthAnchor(pendingRepeat, pendingDeadline),
                 completedAt: null,
                 restoredAt: null,
                 editedAt: null
@@ -8706,7 +8867,8 @@ theme: 'system',
             if (task.color) {
                 li.setAttribute('data-color', task.color);
             }
-            const hasDl = task.deadline !== null;
+            // undefined (старые записи) — тоже «без дедлайна», а не «с дедлайном»
+            const hasDl = !!task.deadline;
             // класс pinned ставим всегда: у выполненных он не влияет на вид
             // (правила фильтруют по !completed), но переживает перезагрузку
             if (task.pinned) li.classList.add('pinned');
@@ -8729,6 +8891,10 @@ theme: 'system',
             else if (task.pinned) { handle.innerHTML = DRAG_SVG; handle.classList.add('drag-handle'); }
             else if (hasDl) { handle.className = 'drag-handle'; handle.style.display = 'none'; }
             else { handle.innerHTML = DRAG_SVG; handle.classList.add('drag-handle'); }
+            // ручка перетаскивания доступна с клавиатуры (1.17.0): фокус,
+            // ↑/↓ переставляют задачу в ручном порядке «без дедлайна».
+            // Скрытая ручка (задачи с дедлайном сортируются сами) фокуса не получает
+            if (!task.completed) makeHandleFocusable(handle);
             const content = document.createElement('div');
             content.classList.add('task-content');
             content.appendChild(createTaskTextSpan(task.text));
@@ -8961,8 +9127,7 @@ theme: 'system',
                 action: () => {
                     closeTaskInfoPopup();
                     currentEditingTask = li;
-                    modalTitle.dataset.key = 'changeTimeTitle';
-                    modalTitle.textContent = t('changeTimeTitle');
+                    setDeadlineModalTitle('changeTimeTitle');
                     openDeadlineModal(li, chip ? chip.dataset.deadline : null);
                 }
             }];
@@ -9009,6 +9174,15 @@ theme: 'system',
             }
         }
 
+        // ручка перетаскивания как точка входа для клавиатуры: имя для
+        // скринридера, фокус по Tab; ↑/↓ обрабатывает слушатель на taskList.
+        // Роли «кнопка» нет — активации у ручки не бывает, только стрелки
+        function makeHandleFocusable(handle) {
+            if (!handle) return;
+            handle.tabIndex = 0;
+            handle.setAttribute('aria-label', t('moveTask'));
+        }
+
         function updateTaskHandle(li, isComp, hasDl) {
             const h = li.querySelector('.drag-handle, .auto-sort-icon');
             if (!h) return;
@@ -9017,6 +9191,10 @@ theme: 'system',
                 li.setAttribute('draggable', 'false');
                 h.textContent = '✓';
                 h.className = 'auto-sort-icon';
+                // галочка выполненной — не кнопка
+                h.removeAttribute('tabindex');
+                h.removeAttribute('role');
+                h.removeAttribute('aria-label');
             } else if (li.classList.contains('pinned')) {
                 // закреплённая задача без дедлайна остаётся перетаскиваемой;
                 // с дедлайном — сортируется автоматически, ручка не нужна
@@ -9049,6 +9227,7 @@ theme: 'system',
                 h.className = 'drag-handle';
                 h.style.display = '';
             }
+            if (!isComp) makeHandleFocusable(h);
         }
 
         function togglePin(li) {
@@ -9775,8 +9954,8 @@ theme: 'system',
             // чипы быстрых переходов: счётчики (клоны не считаем)
             const navCounts = {
                 pinned: pinnedList.children.length,
-                deadline: Array.from(deadlineList.children).filter(li => !li.classList.contains('clone-task')).length,
-                noDeadline: Array.from(taskList.children).filter(li => !li.classList.contains('clone-task')).length
+                deadline: listCards(deadlineList).length,
+                noDeadline: listCards(taskList).length
             };
             const navVisible = {
                 pinned: pinnedPanel.style.display !== 'none',
@@ -9940,11 +10119,17 @@ theme: 'system',
 
         // центральная точка «список активных задач изменился»:
         // блоки, сообщение-пустышка, счётчик в заголовке, фильтры и воздух внизу
+        // карточки-оригиналы блока: только li и без клонов закреплённых —
+        // разделитель «Дальше» (div внутри списка) задачей не считается
+        // (1.17.0: попадал в счётчик заголовка вкладки и чипа «Дедлайны»)
+        function listCards(ul) {
+            return Array.from(ul.children).filter(el => el.tagName === 'LI' && !el.classList.contains('clone-task'));
+        }
+
         function updateEmptyMsg() {
             syncPinnedClones();
             syncTasksPanels();
-            const c = [pinnedList, deadlineList, taskList].reduce((n, ul) =>
-                n + Array.from(ul.children).filter(li => !li.classList.contains('clone-task')).length, 0);
+            const c = [pinnedList, deadlineList, taskList].reduce((n, ul) => n + listCards(ul).length, 0);
             const newTitle = c > 0 ? `(${c}) ${t('pageTitle')}` : t('pageTitle');
             originalTitle = newTitle;
             if (!titleBlinking) document.title = newTitle;
@@ -9965,11 +10150,10 @@ theme: 'system',
         // дедлайна), а в блоке закреплённых отображаются их клоны
         function sortTasks() {
             if (document.querySelector('.task-text-editing')) return;
-            if (document.querySelector('li.pending-move')) return;
-            const all = [
-                ...Array.from(deadlineList.children).filter(li => !li.classList.contains('clone-task')),
-                ...Array.from(taskList.children).filter(li => !li.classList.contains('clone-task'))
-            ];
+            // отсчёт/полёт в СПИСКЕ ЗАДАЧ; отсчёт у строки КОРЗИНЫ (тоже li)
+            // не должен блокировать сортировку основного списка (1.17.0)
+            if (document.querySelector('#tasksBlocks li.pending-move')) return;
+            const all = [...listCards(deadlineList), ...listCards(taskList)];
             const lost = all.filter(li => li.classList.contains('completed'));
             if (lost.length > 0) {
                 lost.forEach(li => {
@@ -9993,9 +10177,11 @@ theme: 'system',
             wd.forEach(li => deadlineList.appendChild(li));
             // задачи, потерявшие дедлайн, переезжают из блока дедлайнов в конец
             // «без дедлайна»; остальное не трогаем — перетаскивание и позиции
-            // закреплённых оригиналов сохраняются
+            // закреплённых оригиналов сохраняются. Закреплённая — тоже (1.17.0):
+            // раньше она оставалась в блоке дедлайнов без плашки — несортируемая,
+            // вне ручного порядка «без дедлайна» и в счётчике дедлайнов
             Array.from(deadlineList.children).forEach(li => {
-                if (!li.classList.contains('pinned') && !li.classList.contains('clone-task') &&
+                if (li.tagName === 'LI' && !li.classList.contains('clone-task') &&
                     !li.classList.contains('completed') && !li.querySelector('.deadline-display')) {
                     taskList.appendChild(li);
                 }
@@ -10085,19 +10271,27 @@ theme: 'system',
                 fresh.setAttribute('draggable', 'true');
                 // одноразовые подсветки (appearing и пр.) не наследуем:
                 // на клоне класс остался бы навсегда и переигрывался
-                // при каждой пересборке
-                fresh.classList.remove('appearing', 'just-pinned', 'highlight-hold', 'highlight-fade');
+                // при каждой пересборке. 1.17.0: не наследуем и состояние,
+                // которое к клону не относится — фильтр выбранного дня
+                // (клоны днём не фильтруются: day-hidden прятал свежий клон
+                // до следующего applySearch), открытую палитру метки
+                // (color-picker-active отключает клики всей карточке) и
+                // «поднятость» драга оригинала
+                fresh.classList.remove('appearing', 'just-pinned', 'highlight-hold', 'highlight-fade',
+                    'day-hidden', 'day-outline', 'dragging', 'color-picker-active', 'picker-above');
+                fresh.querySelectorAll('.task-color-picker').forEach(p => p.remove());
+                // клон — та же задача: его ручка не дублирует точку остановки Tab
+                // (клавиатурная перестановка — у оригинала в основном списке)
+                fresh.querySelectorAll('.drag-handle').forEach(h => { h.tabIndex = -1; });
                 const existing = pinnedList.querySelector('li[data-id="' + CSS.escape(orig.dataset.id || '') + '"]');
                 if (existing) existing.replaceWith(fresh);
                 else pinnedList.insertBefore(fresh, pinnedList.firstChild);
             });
-            // ручной порядок закреплённых (перетаскивание внутри блока):
-            // ids из pinnedOrder — сверху вниз, новые и неупомянутые — после
-            const pinOrder = Array.isArray(appSettings.pinnedOrder) ? appSettings.pinnedOrder : [];
-            pinOrder.forEach(id => {
-                const c = pinnedList.querySelector('li.clone-task[data-id="' + CSS.escape(id) + '"]');
-                if (c) pinnedList.appendChild(c);
-            });
+            // ручной порядок закреплённых (перетаскивание внутри блока) —
+            // ЕДИНЫЙ эффективный порядок (pinnedEffectiveOrder, 1.17.0): тот же
+            // для панели приложения и для виджета
+            pinnedApplyOrder(origins);
+            pinnedOrderGc(origins);
             // блок закреплённых целиком выше вьюпорта: появление/исчезновение
             // клона сдвигает содержимое под пальцем — держим якорь прокруткой.
             // Если блок виден хотя бы частично, рост происходит на глазах —
@@ -10107,6 +10301,78 @@ theme: 'system',
             if (delta !== 0 && window.scrollY > 0 && panelBottomDoc <= window.scrollY + 1) {
                 ensureScrollRoom(window.scrollY + delta);
                 window.scrollBy(0, delta);
+            }
+        }
+
+        // ЕДИНЫЙ порядок закреплённых (1.17.0) — для панели приложения и для
+        // виджета (раньше виджет сортировал по своему правилу: «неупомянутые»
+        // в конец — когда в приложении они стояли первыми). items —
+        // закреплённые [{id, createdAt}]. Порядок: id вне appSettings.pinnedOrder
+        // (задача приехала с другого устройства раньше документа настроек)
+        // — новые по дате создания выше, как встаёт только что закреплённая;
+        // затем id из порядка, сверху вниз
+        function pinnedEffectiveOrder(items) {
+            const stored = Array.isArray(appSettings.pinnedOrder) ? appSettings.pinnedOrder : [];
+            const pos = new Map();
+            stored.forEach((id, i) => { if (!pos.has(id)) pos.set(id, i); });
+            const listed = [], unlisted = [];
+            items.forEach(it => { (pos.has(it.id) ? listed : unlisted).push(it); });
+            listed.sort((a, b) => pos.get(a.id) - pos.get(b.id));
+            unlisted.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+            return unlisted.concat(listed).map(it => it.id);
+        }
+
+        // расставить клоны в блоке закреплённых по эффективному порядку
+        function pinnedApplyOrder(origins) {
+            const items = origins.filter(o => o.dataset.id).map(o => ({
+                id: o.dataset.id,
+                createdAt: o.querySelector('.task-date') ? o.querySelector('.task-date').dataset.createdAt : null
+            }));
+            pinnedEffectiveOrder(items).forEach(id => {
+                const c = pinnedList.querySelector('li.clone-task[data-id="' + CSS.escape(id) + '"]');
+                if (c) pinnedList.appendChild(c);
+            });
+        }
+
+        // вычистка pinnedOrder — правила те же, что у порядка без дедлайна
+        // (1.17.0): id живёт, пока задача закреплена (активная или
+        // выполненная — закреплённая, снятая с выполнения, возвращается на
+        // своё место); в корзине — выбывает; неизвестный id держится, пока
+        // устройство не увидит задачи целиком. Раньше чистку вёл снимок
+        // виджета — только в обёртке, выбрасывал оттуда выполненные
+        // закреплённые, а правку настроек отправлял в облако из «снимка».
+        // origins — закреплённые в DOM прямо сейчас: togglePin вызывает
+        // sortTasks ДО saveTasks, в хранилище задача ещё не закреплена —
+        // только что закреплённую нельзя выбросить из порядка
+        function pinnedOrderGc(origins) {
+            const stored = Array.isArray(appSettings.pinnedOrder) ? appSettings.pinnedOrder : [];
+            if (!stored.length) return;
+            const pinnedNow = new Set((origins || []).map(o => o.dataset.id).filter(Boolean));
+            let tasks = [];
+            try { tasks = JSON.parse(localStorage.getItem('myTasks') || '[]'); } catch (e) {}
+            if (!Array.isArray(tasks)) tasks = [];
+            const byId = new Map();
+            tasks.forEach(t => { if (t && t.id) byId.set(t.id, t); });
+            const keepUnknown = orderKeepUnknown(stored.length);
+            let trashIds = null, hasUnknown = false;
+            const pruned = stored.filter(id => {
+                if (pinnedNow.has(id)) return true;
+                const t = byId.get(id);
+                if (t) return !!t.pinned;
+                if (!trashIds) {
+                    trashIds = new Set();
+                    try { (JSON.parse(localStorage.getItem('trashTasks') || '[]') || []).forEach(x => { if (x && x.id) trashIds.add(x.id); }); } catch (e) {}
+                }
+                if (trashIds.has(id)) return false;
+                if (!keepUnknown) return false;
+                hasUnknown = true;
+                return true;
+            });
+            if (pruned.length !== stored.length) {
+                appSettings.pinnedOrder = pruned;
+                saveSettings();
+            } else if (hasUnknown) {
+                orderGcSchedule();
             }
         }
 
@@ -10175,8 +10441,23 @@ theme: 'system',
                 const task = trashTasks.splice(index, 1)[0];
                 saveTrash();
                 task.completed = asCompleted;
-                if (asCompleted) task.restoredAt = new Date().toISOString();
-                else delete task.restoredAt;
+                if (asCompleted) {
+                    task.restoredAt = new Date().toISOString();
+                    // выполненной без времени выполнения быть не должно
+                    if (!task.completedAt) task.completedAt = new Date().toISOString();
+                } else delete task.restoredAt;
+                // (1.17.0) задача сразу уходит в myTasks — ДО анимации: 400мс
+                // полёта она была ни в корзине (камень уже снят и сохранён),
+                // ни в задачах — закрытие страницы/пересборка в этом окне
+                // теряли её бесследно
+                let arrNow = [];
+                try { arrNow = JSON.parse(localStorage.getItem('myTasks') || '[]'); } catch (err) { arrNow = []; }
+                if (!Array.isArray(arrNow)) arrNow = [];
+                if (!arrNow.some(x => x && x.id === task.id)) {
+                    arrNow.push(task);
+                    try { localStorage.setItem('myTasks', JSON.stringify(arrNow)); } catch (err) { notifyStorageError(); }
+                }
+                syncLocalDiff();
                 const r = createTaskElement(task);
                 animateRemove(li, () => {
                     if (asCompleted) {
@@ -10375,12 +10656,19 @@ theme: 'system',
             const units = ['day', 'weekdays', 'weekends', 'week', 'month', 'year', 'ndays'];
             if (units.indexOf(unit) === -1) return null;
             if (unit === 'ndays') return { unit: 'ndays', every: Math.min(99, Math.max(2, parseInt(parts[1]) || 3)) };
+            // месячный/годовой с якорным днём месяца («month:31», «year:29», 1.17.0)
+            if ((unit === 'month' || unit === 'year') && parts[1]) {
+                const dom = parseInt(parts[1], 10);
+                if (dom >= 1 && dom <= 31) return { unit: unit, dom: dom };
+            }
             return { unit: unit };
         }
 
         function formatRepeatRule(rule) {
             if (!rule || !rule.unit) return null;
-            return rule.unit === 'ndays' ? 'ndays:' + (rule.every || 3) : rule.unit;
+            if (rule.unit === 'ndays') return 'ndays:' + (rule.every || 3);
+            if ((rule.unit === 'month' || rule.unit === 'year') && rule.dom) return rule.unit + ':' + rule.dom;
+            return rule.unit;
         }
 
         function repeatRuleText(rule) {
@@ -10398,11 +10686,33 @@ theme: 'system',
             d.setDate(Math.min(day, last));
         }
 
+        // ежемесячному повтору без якорного дня — день его первого слота:
+        // якорь задаётся при создании/правке срока (окно дедлайна, голос,
+        // повтор по умолчанию), иначе nextRepeatDate работает по-старому
+        // (rule.dom, 1.17.0)
+        function withMonthAnchor(rule, firstSlot) {
+            if (!rule || (rule.unit !== 'month' && rule.unit !== 'year') || rule.dom || !firstSlot) return rule;
+            const d = new Date(firstSlot);
+            if (isNaN(d.getTime())) return rule;
+            const anchored = { unit: rule.unit, dom: d.getDate() };
+            if (rule.every !== undefined) anchored.every = rule.every;
+            return anchored;
+        }
+
         function nextRepeatDate(from, rule) {
             const d = new Date(from.getTime());
             if (rule.unit === 'day') d.setDate(d.getDate() + 1);
             else if (rule.unit === 'ndays') d.setDate(d.getDate() + (rule.every || 3));
             else if (rule.unit === 'week') d.setDate(d.getDate() + 7);
+            // якорный день месяца хранится в правиле (month:31, 1.17.0): без
+            // него «31 января → 28 февраля → 28 марта» — после первого короткого
+            // месяца повтор навсегда съезжал на его последнее число. Правила
+            // без якоря (записи до 1.17.0) работают как раньше
+            else if ((rule.unit === 'month' || rule.unit === 'year') && rule.dom) {
+                d.setDate(1);
+                d.setMonth(d.getMonth() + (rule.unit === 'year' ? 12 : 1));
+                d.setDate(Math.min(rule.dom, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+            }
             else if (rule.unit === 'month') addMonthsClamped(d, 1);
             else if (rule.unit === 'year') addMonthsClamped(d, 12);
             else if (rule.unit === 'weekdays') {
@@ -10600,7 +10910,7 @@ theme: 'system',
 
             // «через N минут/часов/дней/недель»; bare-единица = 1 («через час»);
             // неизвестное слово вместо числа («через пару минут») не разбираем
-            const rel = new RegExp(VOICE_LB + '(?:через\\s+(?:(\\d{1,3}|[а-яёa-z]+)\\s+)?(минут[а-яёa-z]*|час[а-яёa-z]*|дн[а-яёa-z]*|недел[а-яёa-z]*)|in\\s+(\\d{1,3})\\s+(minutes?|hours?|days?|weeks?))' + VOICE_RB, 'i').exec(s);
+            const rel = new RegExp(VOICE_LB + '(?:через\\s+(?:(\\d{1,3}|[а-яёa-z]+)\\s+)?(минут[а-яёa-z]*|час[а-яёa-z]*|дн[а-яёa-z]*|недел[а-яёa-z]*)|in\\s+(?:(\\d{1,3})|a|an|one)\\s+(minutes?|hours?|days?|weeks?))' + VOICE_RB, 'i').exec(s);
             if (rel) {
                 let n;
                 if (rel[1] !== undefined || rel[3] !== undefined) {
@@ -10634,13 +10944,30 @@ theme: 'system',
                 }
             }
             if (!p.explicit) {
-                const dn = new RegExp(VOICE_LB + '(\\d{1,2})\\s*[./]\\s*(\\d{1,2})' + VOICE_RB + '(?!\\s*[./]\\s*\\d)', 'i').exec(s);
+                let dn = new RegExp(VOICE_LB + '(\\d{1,2})\\s*[./]\\s*(\\d{1,2})' + VOICE_RB + '(?!\\s*[./]\\s*\\d)', 'i').exec(s);
+                // «в 9.05» / «at 9.05» — это ВРЕМЯ, а не «9-е число 05-го
+                // месяца»: дата с предлогом времени не забирается, время
+                // разберётся своим шаблоном ниже (1.17.0)
+                if (dn && /(?:^|[\s(])(?:в|во|at)\s+$/i.test(s.slice(0, dn.index))) dn = null;
                 if (dn) {
                     const dNum = parseInt(dn[1], 10);
                     const mNum = parseInt(dn[2], 10);
                     if (dNum >= 1 && mNum >= 1 && mNum <= 12 &&
                         dNum <= daysInMonth(new Date().getFullYear(), mNum - 1) && cut(dn)) {
                         p.explicit = { d: dNum, m: mNum - 1 };
+                    }
+                }
+            }
+
+            // английский порядок «месяц число»: «november 25», «december 3rd»
+            // (1.17.0 — разбирался только «25 november»)
+            if (!p.explicit) {
+                const md = new RegExp(VOICE_LB + '(' + VOICE_EN_MONTHS.join('|') + ')\\s+(\\d{1,2})(?:st|nd|rd|th)?' + VOICE_RB, 'i').exec(s);
+                if (md) {
+                    const dNum = parseInt(md[2], 10);
+                    const mIdx = VOICE_EN_MONTHS.indexOf(md[1].toLowerCase());
+                    if (dNum >= 1 && dNum <= daysInMonth(new Date().getFullYear(), mIdx) && cut(md)) {
+                        p.explicit = { d: dNum, m: mIdx };
                     }
                 }
             }
@@ -10685,7 +11012,7 @@ theme: 'system',
             }
             if (!p.time) {
                 // «в 18:00», «в 18 00» (речь без пунктуации), «в 18.00», «в 18»
-                const plain = new RegExp('(?:' + VOICE_LB + 'в\\s+|' + VOICE_LB + 'at\\s+)(\\d{1,2})(?!\\d)\\s*(?:[:.,\\-]\\s*)?(\\d{2})?(?!\\d)', 'i').exec(s);
+                const plain = new RegExp('(?:' + VOICE_LB + 'в\\s+|' + VOICE_LB + 'at\\s+)(\\d{1,2})(?!\\d)\\s*(?:[:.,\\-]\\s*)?(\\d{2})?(?!\\d)(?:\\s*(?:час(?:а|ов)?|o.?clock|hours?))?', 'i').exec(s);
                 if (plain) {
                     const h = parseInt(plain[1], 10);
                     const mm = plain[2] ? parseInt(plain[2], 10) : 0;
@@ -10709,7 +11036,10 @@ theme: 'system',
                 .replace(/^[,;:\.\-–—]+\s*/, '')
                 .replace(/\s*[,;:\.\-–—]+$/, '')
                 // висячий предлог на месте вырезанного срока («встреча в»)
-                .replace(/\s+(?:в|во|на|к|по|до|у)$/i, '')
+                // только если что-то вырезали: без вырезанных сроков предлог
+                // в конце текста — часть задачи. at/on/by — те же висячие
+                // предлоги английских фраз («call him at 5 pm» → «call him at»)
+                .replace(cuts.length ? /\s+(?:в|во|на|к|по|до|у|at|on|by)$/i : /$^/, '')
                 // слова-паразиты диктовки — отдельными словами с границей
                 // (не задевают «напомнила», «задачка»)
                 .replace(/(?:^|\s)(?:напомни(?:ть)?|задача|задачу)(?=\s|$|[,.;:])/gi, ' ')
@@ -10739,6 +11069,9 @@ theme: 'system',
                 return d;
             }
             const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            // дни прибавляем КАЛЕНДАРНО (1.17.0): «полночь + N×24ч» через переход
+            // летнего/зимнего времени давал 23:00 или 01:00 соседнего дня
+            const plusDays = n => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
             let day = null;
             let weekdayAnchored = false;
             let yearAnchored = false;
@@ -10751,24 +11084,24 @@ theme: 'system',
             } else if (p.wdSingle !== null && p.wdSingle !== undefined) {
                 let delta = (p.wdSingle - today.getDay() + 7) % 7;
                 if (p.wdNextWeek) delta += 7;
-                day = new Date(today.getTime() + delta * 86400000);
+                day = plusDays(delta);
                 weekdayAnchored = true;
             } else if (p.dayOffset !== null && p.dayOffset !== undefined) {
-                day = new Date(today.getTime() + p.dayOffset * 86400000);
+                day = plusDays(p.dayOffset);
             } else if (p.nextWeek) {
-                day = new Date(today.getTime() + 7 * 86400000);
+                day = plusDays(7);
             } else if (p.repeat === 'weekdays') {
                 const wd = today.getDay();
                 const delta = wd === 6 ? 2 : (wd === 0 ? 1 : 0);
-                day = new Date(today.getTime() + delta * 86400000);
+                day = plusDays(delta);
                 weekdayAnchored = true;
             } else if (p.repeat === 'weekends') {
                 const delta = (6 - today.getDay() + 7) % 7;
-                day = new Date(today.getTime() + delta * 86400000);
+                day = plusDays(delta);
                 weekdayAnchored = true;
             } else if (p.repeat === 'week' && p.wdRepeat !== null && p.wdRepeat !== undefined) {
                 const delta = (p.wdRepeat - today.getDay() + 7) % 7;
-                day = new Date(today.getTime() + delta * 86400000);
+                day = plusDays(delta);
                 weekdayAnchored = true;
             } else if (p.repeat) {
                 // «каждый день/неделю/месяц…» без даты — тот же дефолт, что
@@ -10788,7 +11121,18 @@ theme: 'system',
             if (d.getTime() <= now.getTime()) {
                 // слот в прошлом: день недели откатываем на неделю (сохраняя
                 // день), явную дату — на год, остальное — на завтра
-                if (weekdayAnchored) d.setDate(d.getDate() + 7);
+                // повтор по дням недели («по будням/выходным/по пятницам») с уже
+                // прошедшим временем — шаг на СЛЕДУЮЩИЙ подходящий день: «по
+                // будням в 17:00», сказанное в пятницу в 18:00, давало следующую
+                // пятницу, пропуская понедельник—четверг (1.17.0)
+                const dayRule = p.repeat === 'weekdays' ? 'weekdays' : p.repeat === 'weekends' ? 'weekends' : null;
+                const wdFixed = (p.repeat === 'week' && p.wdRepeat !== null && p.wdRepeat !== undefined) ? p.wdRepeat : null;
+                if (weekdayAnchored && (dayRule || wdFixed !== null)) {
+                    const fits = () => dayRule === 'weekdays' ? (d.getDay() >= 1 && d.getDay() <= 5)
+                        : dayRule === 'weekends' ? (d.getDay() === 0 || d.getDay() === 6) : d.getDay() === wdFixed;
+                    let guard = 0;
+                    do { d.setDate(d.getDate() + 1); } while (!fits() && guard++ < 7);
+                } else if (weekdayAnchored) d.setDate(d.getDate() + 7);
                 else if (yearAnchored) d.setFullYear(d.getFullYear() + 1);
                 else d.setDate(d.getDate() + 1);
             }
@@ -11015,6 +11359,8 @@ theme: 'system',
                 renderPresets();
             }
             checkDeadlineAlerts();
+            // пересборка, отложенная на время окна, — догоняем сразу
+            if (sync.domDirty) syncScheduleDom();
         }
 
         // сохранить дедлайн из окна: новой задаче (pending) или конкретной
@@ -11040,10 +11386,21 @@ theme: 'system',
             if (modalDateTime <= now) { showPastWarning(getErrorField(now)); return; }
             hidePastWarning();
             const ds = modalDateTime.toISOString();
+            // месячный/годовой повтор запоминает якорный день — день выбранной
+            // даты; пользователь выбрал другой день — якорь следует за ним. День,
+            // «обрезанный» коротким месяцем (31-е → 28 февраля), якоря не меняет
+            modalRepeat = withMonthAnchor(modalRepeat, ds);
+            if (modalRepeat && modalRepeat.dom) {
+                const picked = modalDateTime.getDate();
+                const last = new Date(modalDateTime.getFullYear(), modalDateTime.getMonth() + 1, 0).getDate();
+                if (picked !== modalRepeat.dom && !(picked === last && picked < modalRepeat.dom)) {
+                    modalRepeat = { unit: modalRepeat.unit, dom: picked };
+                }
+            }
 
             if (currentEditingTask === null) {
                 pendingDeadline = ds;
-                pendingRepeat = modalRepeat ? { unit: modalRepeat.unit, every: modalRepeat.every } : null;
+                pendingRepeat = modalRepeat ? { unit: modalRepeat.unit, every: modalRepeat.every, dom: modalRepeat.dom } : null;
                 updatePendingDeadlineButton();
                 closeDeadlineModal();
                 return;
@@ -11062,8 +11419,12 @@ theme: 'system',
             // createTaskElement (1.10.4); раньше здесь оставалась старая
             // раскладка «у обычных — справа», и плашка после изменения
             // времени вставала справа, а следующая пересборка списка
-            // дёргала её влево
-            taskLi.querySelector('.task-meta-left').appendChild(dlEl);
+            // дёргала её влево. Перед шевроном сворачивания (1.17.0): у длинной
+            // задачи appendChild ставил плашку ПОСЛЕ шеврона, пересборка
+            // переставляла — та же дёрганья, на один элемент
+            const metaLeft = taskLi.querySelector('.task-meta-left');
+            const chevron = metaLeft.querySelector('.collapse-toggle');
+            if (chevron) metaLeft.insertBefore(dlEl, chevron); else metaLeft.appendChild(dlEl);
 
             // правило повтора сохраняется вместе с дедлайном
             if (modalRepeat) {
@@ -11400,10 +11761,11 @@ theme: 'system',
                 // перезапишут свежей
                 const ed = document.querySelector('.task-text-editing');
                 const editingId = ed && ed.closest('li') ? ed.closest('li').dataset.id : null;
+                // прежнее содержимое хранилища нужно всегда: в нём — облачные
+                // изменения, до которых DOM ещё не добрался (1.17.0, см. ниже)
                 let prevTasks = null;
-                if (editingId) {
-                    try { prevTasks = JSON.parse(localStorage.getItem('myTasks') || '[]'); } catch (e) { prevTasks = []; }
-                }
+                try { prevTasks = JSON.parse(localStorage.getItem('myTasks') || '[]'); } catch (e) { prevTasks = []; }
+                if (!Array.isArray(prevTasks)) prevTasks = [];
                 const tasks = [];
                 document.querySelectorAll('#tasksBlocks li').forEach(li => {
                     if (li.classList.contains('clone-task')) return;
@@ -11418,6 +11780,8 @@ theme: 'system',
                     if (!data.text || data.text.trim() === '') return;
                     tasks.push(data);
                 });
+                // облачные изменения при устаревшем DOM (1.17.0, syncMarkStale)
+                if (sync.domPending.size) syncMergePendingTasks(tasks, prevTasks);
                 if (editingId && !tasks.some(t => t && t.id === editingId)) {
                     const prev = (prevTasks || []).find(t => t && t.id === editingId);
                     if (prev) tasks.push(prev);
@@ -11471,6 +11835,7 @@ theme: 'system',
                 const todayFirst = appSettings.widgetTodayFirst === true;
                 const pinned = [], urgent = [], upcoming = [];
                 const seenIds = new Set();
+                const createdOf = {};   // дата создания — для единого порядка закреплённых
                 const now = Date.now();
                 tasks.forEach(t => {
                     if (!t || t.completed || !t.text) return;
@@ -11478,6 +11843,7 @@ theme: 'system',
                     // myTasks двойника — виджет не должен его показывать
                     if (t.id && seenIds.has(t.id)) return;
                     if (t.id) seenIds.add(t.id);
+                    createdOf[t.id] = t.createdAt;
                     let timeStr = '';
                     let dateStr = '';
                     let diff = null; // дней от сегодня: 0 — сегодня, 1 — завтра
@@ -11511,18 +11877,13 @@ theme: 'system',
                     else if (diff !== null && diff <= 0) urgent.push(row);
                     else if (diff !== null && diff >= 1 && diff <= horizon) upcoming.push(row);
                 });
-                // порядок закреплённых — как в панели приложения (pinnedOrder,
-                // новые наверх): порядок массива myTasks — это порядок создания.
-                // Мёртвые id (задача удалена/откреплена) из порядка вычищаем —
-                // иначе копятся бесконечно
-                const pinOrder = (typeof appSettings !== 'undefined' && appSettings.pinnedOrder) || [];
-                const pinnedIds = new Set(pinned.map(r => r.id));
-                const cleanOrder = pinOrder.filter(id => pinnedIds.has(id));
-                if (cleanOrder.length !== pinOrder.length && typeof appSettings !== 'undefined') {
-                    appSettings.pinnedOrder = cleanOrder;
-                    saveSettings();
-                }
-                const pinPos = id => { const i = cleanOrder.indexOf(id); return i === -1 ? cleanOrder.length : i; };
+                // порядок закреплённых — ЕДИНЫЙ с панелью приложения
+                // (pinnedEffectiveOrder, 1.17.0). Чисткой порядка снимок больше
+                // не занимается (pinnedOrderGc в syncPinnedClones): правка
+                // настроек из «снимка» уходила в облако и выбрасывала
+                // выполненные закреплённые с их места в порядке
+                const pinEff = pinnedEffectiveOrder(pinned.map(r => ({ id: r.id, createdAt: createdOf[r.id] })));
+                const pinPos = id => { const i = pinEff.indexOf(id); return i === -1 ? pinEff.length : i; };
                 pinned.sort((a, b) => pinPos(a.id) - pinPos(b.id));
                 // срочные (просрочка + сегодня): по возрастанию слота — самая
                 // старая просрочка сверху, как в порядке sortTasks приложения
@@ -11598,13 +11959,22 @@ theme: 'system',
                 // и её уведомление не должно гаснуть от чужих правок
                 if (slot0.getTime() <= now &&
                     (repeat ? appSettings.phoneRemindRepeats !== false : appSettings.phoneRemindDeadlines !== false)) {
+                    // заголовок/текст/кнопка — как у обычного пуша (1.17.0):
+                    // уведомления не переживают перезагрузку, и обёртка после
+                    // неё выставляет их заново из этих полей
+                    const dueTextEl = li.querySelector('.task-text');
+                    const dueRaw = (dueTextEl ? dueTextEl.textContent : '').replace(/\s+/g, ' ').trim();
+                    const dueShort = dueRaw.length > 100 ? dueRaw.slice(0, 100) + '…' : dueRaw;
+                    const duePrep = t('atPreposition');
                     items.push({
                         id: (li.dataset.id || '') + ':' + slot0.getTime(),
                         taskId: li.dataset.id || '',
                         slot: slot0.toISOString(),
-                        title: '',
-                        text: '',
+                        title: duePrep.charAt(0).toUpperCase() + duePrep.slice(1) + ' ' +
+                            slot0.toLocaleTimeString(localeStr(), { hour: '2-digit', minute: '2-digit', hour12: false }) + ' - "' + dueShort + '"',
+                        text: formatShortDateTime(slot0),
                         at: slot0.getTime(),
+                        confirmLabel: repeat ? t('reminderConfirm') : '',
                         due: true
                     });
                 }
@@ -11850,6 +12220,20 @@ theme: 'system',
                 // палитра меток карточки
                 const picker = document.querySelector('.task-color-picker');
                 if (picker) { destroyColorPicker(picker); return true; }
+                // правка текста (1.17.0): «Назад» закрывает её с сохранением —
+                // как уход фокуса, — а не приложение. В браузере то же делает
+                // запись истории (popstate), в обёртке история не участвует
+                const editing = document.querySelector('.task-text-editing');
+                // флажок «mousedown по карточке» снимаем: «Назад» — уход фокуса
+                // ИЗВНЕ карточки; с флажком (его ставит тап по карточке вне
+                // поля, фокус он не уводит) обработчик blur вернул бы фокус в
+                // поле, и первый «Назад» пропадал впустую (тот же случай, что
+                // в popstate ниже)
+                if (editing) { lastMouseDownInsideCard = false; editing.blur(); return true; }
+                // тикающий отсчёт удаления/выполнения/отмены — «Назад» его
+                // отменяет, как кнопка «Отмена» на карточке (1.17.0)
+                const cancelBtn = document.querySelector('.task-overlay .overlay-cancel');
+                if (cancelBtn) { cancelBtn.click(); return true; }
                 // карточка-подсказка (серия повтора, времена задачи)
                 if (taskInfoPopup) { closeTaskInfoPopup(); return true; }
                 // календарь-попап внутри окна дедлайна
@@ -11919,17 +12303,37 @@ theme: 'system',
             if (!order.length) return tasks;
             const pos = new Map();
             order.forEach((id, i) => { if (!pos.has(id)) pos.set(id, i); });
-            const hasDl = t => t && t.deadline !== null;
+            const hasDl = t => !!t.deadline;
             const byId = new Map();
             tasks.forEach(t => { if (t && t.id) byId.set(t.id, t); });
+            // вычистка (1.17.0): только то, о чём устройство знает ЗАВЕДОМО —
+            // задача стала выполненной, получила дедлайн, лежит в корзине.
+            // Неизвестный id (задача с другого устройства ещё не приехала:
+            // настройки приходят отдельным документом и могут опередить её)
+            // ОСТАЁТСЯ в порядке: раньше такой id вычищался при первой же
+            // пересборке, обрезанный порядок уходил в облако — и на устройстве,
+            // где задачу создали, она прыгала в конец списка.
+            // Вычищается он позже — когда устройство видит задачи ЦЕЛИКОМ
+            // (orderFullPicture), иначе id удалённых задач копились бы вечно
+            const trashed = new Set();
+            try { (JSON.parse(localStorage.getItem('trashTasks') || '[]') || []).forEach(t => { if (t && t.id) trashed.add(t.id); }); } catch (e) {}
+            const fullPicture = orderFullPicture();
+            let hasUnknown = false;
             const pruned = order.filter(id => {
                 const t = byId.get(id);
-                return t && !t.completed && !hasDl(t);
+                if (t) return !t.completed && !hasDl(t);
+                if (trashed.has(id)) return false;
+                if (fullPicture) return false;
+                hasUnknown = true;
+                return order.length <= 3000; // потолок длины — страховка от роста
             });
             if (pruned.length !== order.length) {
                 appSettings.noDeadlineOrder = pruned;
-                try { localStorage.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) {}
+                // через saveSettings (а не прямой записью в хранилище): diff
+                // видит изменение и держит тень/очередь в согласии с локальным
+                saveSettings();
             }
+            if (hasUnknown) orderGcSchedule();
             const dl = [], known = [], unknown = [];
             tasks.forEach(t => {
                 if (!t) return;
@@ -11938,20 +12342,97 @@ theme: 'system',
                 else unknown.push(t);
             });
             known.sort((a, b) => pos.get(a.id) - pos.get(b.id));
-            return dl.concat(known, unknown);
+            // задачи вне порядка (1.17.0): прежде все стояли в конце — даже
+            // при «новые в начало», если устройство ещё не видело их id в
+            // порядке (задача добавлена на другом устройстве, запись порядка
+            // проиграла гонку). Никогда не правившаяся задача ставится туда,
+            // куда встают новые (по настройке), старейшими глубже; правленые
+            // и восстановленные — как раньше, в конец
+            const byCreated = (a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
+            const fresh = unknown.filter(t => !t.editedAt && !t.restoredAt).sort(byCreated);
+            const rest = unknown.filter(t => t.editedAt || t.restoredAt);
+            return appSettings.newTaskOnTop ? dl.concat(fresh.slice().reverse(), known, rest) : dl.concat(known, rest, fresh);
+        }
+
+        // состояние id в порядке без дедлайна: 'active' — активная без
+        // дедлайна, 'gone' — заведомо выбыла (выполнена, получила дедлайн,
+        // лежит в корзине), 'unknown' — устройство её не знает
+        function orderIdState(id) {
+            let arr;
+            try { arr = JSON.parse(localStorage.getItem('myTasks') || '[]'); } catch (e) { arr = []; }
+            const t = Array.isArray(arr) ? arr.find(x => x && x.id === id) : null;
+            if (t) return (t.completed || t.deadline) ? 'gone' : 'active';
+            let trash;
+            try { trash = JSON.parse(localStorage.getItem('trashTasks') || '[]'); } catch (e) { trash = []; }
+            return Array.isArray(trash) && trash.some(x => x && x.id === id) ? 'gone' : 'unknown';
+        }
+
+        // неизвестный id держится в порядке, пока устройство не увидит задачи
+        // целиком (и пока порядок не разросся сверх потолка)
+        function orderKeepUnknown(len) {
+            return !orderFullPicture() && len <= 3000;
+        }
+
+        // устройство видит задачи ЦЕЛИКОМ и неизвестный id в порядке — уже
+        // точно не «задача в пути»: без синхронизации локальное хранилище —
+        // вся правда, с аккаунтом — после первого pull (облако слито с локальным)
+        function orderFullPicture() {
+            return !cloud.ready || !cloud.user || cloud.firstSyncDone === true;
+        }
+
+        let orderGcTimer = null;
+        // в порядке остались неизвестные id, а первый pull ещё не завершён:
+        // когда облако сольётся с локальным — повторить вычистку пересборкой
+        function orderGcSchedule() {
+            if (orderGcTimer || orderFullPicture()) return;
+            orderGcTimer = setTimeout(orderGcRun, 6000);
+        }
+        function orderGcRun() {
+            if (!orderGcTimer) return;
+            clearTimeout(orderGcTimer);
+            orderGcTimer = null;
+            syncScheduleDom();
         }
 
         // порядок из текущего DOM блока «без дедлайна»; вызывается ТОЛЬКО в
         // локальных мутациях — облачные изменения порядка применяются через
-        // applyNoDeadlineOrder в loadTasks и DOM не перезаписывают
+        // applyNoDeadlineOrder в loadTasks и DOM не перезаписывают.
+        // 1.17.0: id, которых сейчас нет в блоке, но устройство их ещё не
+        // знает (задача с другого устройства в пути), НЕ теряются — иначе
+        // любое локальное действие (новая задача, перестановка) обрезало
+        // чужой порядок, и на устройстве, где задачу создали, она прыгала
+        // в конец. Такие id остаются между прежними соседями, пока соседи
+        // рядом; разъехались — в конце, в прежней очерёдности
         function rebuildNoDeadlineOrder() {
-            const ids = Array.from(taskList.children)
+            const domIds = Array.from(taskList.children)
                 .filter(li => !li.classList.contains('clone-task'))
                 .map(li => li.dataset.id || '')
                 .filter(Boolean);
             const prev = Array.isArray(appSettings.noDeadlineOrder) ? appSettings.noDeadlineOrder : [];
-            if (prev.length === ids.length && prev.every((id, i) => id === ids[i])) return;
-            appSettings.noDeadlineOrder = ids;
+            const keepUnknown = orderKeepUnknown(prev.length);
+            const inDom = new Set(domIds);
+            const outside = prev.filter(id => !inDom.has(id) && keepUnknown && orderIdState(id) === 'unknown');
+            if (!outside.length) {
+                if (prev.length === domIds.length && prev.every((id, i) => id === domIds[i])) return;
+                appSettings.noDeadlineOrder = domIds;
+            } else {
+                const outsideSet = new Set(outside);
+                const out = [], used = new Set();
+                domIds.forEach((id, i) => {
+                    const p = prev.indexOf(id);
+                    if (i > 0 && p > 0 && prev[p - 1] !== domIds[i - 1]) {
+                        const run = [];
+                        let j = p - 1;
+                        while (j >= 0 && !inDom.has(prev[j])) { if (outsideSet.has(prev[j])) run.unshift(prev[j]); j--; }
+                        if (run.length && prev[j] === domIds[i - 1]) {
+                            run.forEach(x => { if (!used.has(x)) { used.add(x); out.push(x); } });
+                        }
+                    }
+                    if (!used.has(id)) { used.add(id); out.push(id); }
+                });
+                outside.forEach(id => { if (!used.has(id)) { used.add(id); out.push(id); } });
+                appSettings.noDeadlineOrder = out;
+            }
             saveSettings();
         }
 
@@ -11971,6 +12452,11 @@ theme: 'system',
                     });
                     heldHighlights.clear();
                 }
+                // открытая палитра метки живёт внутри карточки: пересборка
+                // уносит её вместе с узлом, а полноэкранный блокировщик в body
+                // остался бы навсегда и молча глотал все касания (1.17.0) —
+                // закрываем честно
+                document.querySelectorAll('.task-color-picker').forEach(destroyColorPicker);
                 pinnedList.innerHTML = '';
                 deadlineList.innerHTML = '';
                 taskList.innerHTML = '';
@@ -12003,12 +12489,23 @@ theme: 'system',
                     const li = document.querySelector('#tasksBlocks li[data-id="' + CSS.escape(id) + '"]:not(.clone-task)');
                     if (li) { li.classList.add('highlight-hold'); heldHighlights.add(li); }
                 });
+                // DOM пересобран из хранилища — отложенные облачные изменения дошли
+                sync.domPending.clear();
                 // старым задачам назначили id — сохраняем обновлённый список
                 if (addedIds) saveTasks();
                 sortTasks();
                 renderCompleted();
                 refreshAllDeadlines();
                 updateCollapseState();
+                // окно дедлайна существующей задачи переживает пересборку:
+                // ссылка на карточку — по id (узел заменён); задачи под окном
+                // больше нет — окно закрываем, сохранять некуда (1.17.0)
+                if (currentEditingTask && deadlineModal.classList.contains('active')) {
+                    const sel = 'li[data-id="' + CSS.escape(currentEditingTask.dataset.id || '') + '"]';
+                    const fresh = document.querySelector('#tasksBlocks ' + sel + ':not(.clone-task)') || document.querySelector('#completedList ' + sel);
+                    if (fresh) currentEditingTask = fresh; else closeDeadlineModal();
+                }
+                positionInfoPopup(); // якорь карточки-подсказки заменён/ушёл
             } catch (e) { console.error('Не удалось загрузить задачи:', e); }
             updateEmptyMsg();
             updateBadges();
@@ -12016,6 +12513,7 @@ theme: 'system',
 
         function saveTrash() {
             try {
+                if (sync.trashPending.size) syncMergePendingTrash();
                 localStorage.setItem('trashTasks', JSON.stringify(trashTasks));
                 syncLocalDiff();
             }
@@ -12044,6 +12542,7 @@ theme: 'system',
                 seenTrashIds.add(task.id);
                 return true;
             });
+            sync.trashPending.clear(); // память корзины = хранилищу
             if (fixedIds) saveTrash();
             renderTrash();
         }
@@ -12076,7 +12575,23 @@ theme: 'system',
         // настройки, уезжающие в облако: тема и телефонные напоминания —
         // локальные настройки устройства, в документ настроек не попадают
         function cloudSettingsForCloud() {
-            const settings = JSON.parse(localStorage.getItem('appSettings') || '{}');
+            let settings = null;
+            try { settings = JSON.parse(localStorage.getItem('appSettings') || '{}'); } catch (e) { settings = null; }
+            // битое/не-объектное значение (импорт с "settings": null) не должно
+            // ронять diff — тогда каждое сохранение показывало ложную ошибку
+            // хранилища, а очередь не отправлялась
+            return cloudStripLocal(settings && typeof settings === 'object' && !Array.isArray(settings) ? settings : {});
+        }
+
+        // убрать ЛОКАЛЬНЫЕ ключи устройства из настроек (мутирует и возвращает
+        // объект). Единый список для записи в облако И для канонической формы
+        // пришедших настроек (1.17.0): раньше слушатель сравнивал с тенью
+        // «слепленную» с локальными ключами версию, а diff ставил в тень
+        // «чистую» — формы не совпадали, эхо собственной записи и каждый
+        // прямой опрос не узнавались: после любого возврата в приложение
+        // настройки заново применялись, список пересобирался, а следующее
+        // сохранение лишний раз писало документ в облако
+        function cloudStripLocal(settings) {
             delete settings.theme;
             // мёртвая настройка удалена (1.10.23) — вычищаем и из облака
             delete settings.useRelativeTime;
@@ -12146,7 +12661,14 @@ theme: 'system',
             dead: [],                 // операции, отклонённые сервером 3 раза (не блокируют очередь)
             flushTimer: null,
             domTimer: null,
-            domDirty: false,          // пересборка отложена: правка/отсчёт в полёте
+            domDirty: false,
+            // облачные изменения, ещё не дошедшие до DOM / памяти корзины
+            // (1.17.0): id → снимок записи в DOM (карточка) либо в памяти
+            // (камень) НА МОМЕНТ облачной правки; null — карточки/записи не
+            // было. Заполняет syncApplyRemote, чистят loadTasks/loadTrash
+            // (DOM пересобран из хранилища), читают saveTasks/saveTrash
+            domPending: new Map(),
+            trashPending: new Map(),          // пересборка отложена: правка/отсчёт в полёте
             unsubTasks: null, unsubTrash: null, unsubSettings: null,
             gotTasks: false, gotTrash: false, gotSettings: false,
             lastServerCheck: 0, lastServerSeen: 0,
@@ -12154,24 +12676,106 @@ theme: 'system',
             // сервером (ключ 'coll/id'): в этом окне сервер держит старое
             // состояние, и опрос не должен воскрешать удалённое/перезаписывать
             // свежее локальным-намерением-старым-сервером
-            inflight: new Map()
+            inflight: new Map(),
+            // ПОДТВЕРЖДЁННОЕ сервером состояние (1.17.0): id → стабильная
+            // строка задачи/камня, настройки — строка. В отличие от тени
+            // меняется ТОЛЬКО по слову сервера (успех записи, снапшот, прямой
+            // опрос), хранится в localStorage и переживает перезапуск.
+            // Расхождение локального хранилища с ним = неотправленные
+            // намерения ЭТОГО устройства (удаление/правка без сети, запись,
+            // потерянная при закрытии страницы) — первый pull их не откатывает
+            saved: { tasks: {}, trash: {}, settings: null },
+            savedReady: false,      // файла ещё нет (первый запуск 1.17.0) — намерения неизвестны
+            savedTimer: null,
+            // моменты подтверждения наших записей (id → время): сверка «кого
+            // нет на сервере» не трогает свежеподтверждённые документы —
+            // снапшот/опрос мог быть сформирован раньше, чем запись дошла
+            ackedAt: new Map(),
+            // полный набор id каждой коллекции НА СЕРВЕРЕ (снапшот не из кэша
+            // либо прямой опрос); null — сервер после запуска ещё не отвечал.
+            // «Документа на сервере нет» = удалять его в облаке нечего
+            serverIds: { tasks: null, trash: null },
+            serverIdsAt: { tasks: 0, trash: 0 }
         };
 
         function syncReset() {
+            if (sync.savedTimer) { clearTimeout(sync.savedTimer); sync.savedTimer = null; }
+            sync.serverIds.tasks = null; sync.serverIds.trash = null;
+            sync.serverIdsAt.tasks = 0; sync.serverIdsAt.trash = 0;
+            // тень стартует с ПОДТВЕРЖДЁННОГО состояния (1.17.0): локальное,
+            // изменившееся с последнего подтверждения сервера, первый diff
+            // увидит как неотправленное и доотправит; задача, удалённая на
+            // другом устройстве, не примет вид «новой» (её знают и тень, и
+            // подтверждённое состояние) — сверка с полным набором сервера её
+            // честно уберёт
+            syncLoadSaved();
             sync.shadowTasks.clear();
             sync.shadowTrash.clear();
-            sync.shadowSettings = null;
+            Object.keys(sync.saved.tasks).forEach(id => sync.shadowTasks.set(id, sync.saved.tasks[id]));
+            Object.keys(sync.saved.trash).forEach(id => sync.shadowTrash.set(id, sync.saved.trash[id]));
+            sync.shadowSettings = sync.saved.settings;
             sync.queue.length = 0;
             sync.dead.length = 0;
             sync.inflight.clear();
+            sync.ackedAt.clear();
             sync.lastServerCheck = 0;
             sync.lastServerSeen = 0;
             if (sync.flushTimer) { clearTimeout(sync.flushTimer); sync.flushTimer = null; }
             if (sync.domTimer) { clearTimeout(sync.domTimer); sync.domTimer = null; }
             sync.domDirty = false;
+            sync.domPending.clear();
+            sync.trashPending.clear();
             sync.gotTasks = false;
             sync.gotTrash = false;
             sync.gotSettings = false;
+        }
+
+        // подтверждённое состояние: ключ в localStorage — на аккаунт
+        function syncSavedKey() { return 'syncSaved_' + (cloud.user ? cloud.user.uid : ''); }
+        function syncLoadSaved() {
+            let s = null;
+            try { s = JSON.parse(localStorage.getItem(syncSavedKey()) || 'null'); } catch (e) { s = null; }
+            const ok = !!(s && typeof s === 'object');
+            sync.saved = ok ? {
+                tasks: (s.tasks && typeof s.tasks === 'object') ? s.tasks : {},
+                trash: (s.trash && typeof s.trash === 'object') ? s.trash : {},
+                settings: (typeof s.settings === 'string' ? s.settings : null)
+            } : { tasks: {}, trash: {}, settings: null };
+            sync.savedReady = ok;
+        }
+
+        // отложенная запись (подтверждения приходят пачками); pagehide и уход
+        // со страницы досылают немедленно
+        function syncPersistSaved() {
+            if (sync.savedTimer || !cloud.user) return;
+            sync.savedTimer = setTimeout(syncFlushSaved, 400);
+        }
+        function syncFlushSaved() {
+            if (sync.savedTimer) { clearTimeout(sync.savedTimer); sync.savedTimer = null; }
+            if (!cloud.user) return;
+            try { localStorage.setItem(syncSavedKey(), JSON.stringify(sync.saved)); } catch (e) {}
+        }
+
+        // сервер подтвердил нашу запись — зафиксировать в подтверждённом
+        // состоянии и запомнить момент: сверка «кого нет на сервере» не
+        // трогает свежеподтверждённые документы (снапшот или ответ опроса мог
+        // быть сформирован раньше, чем запись дошла)
+        function syncAck(op) {
+            // по этому документу уже есть более поздняя операция (повтор
+            // прежней, новая правка) — подтверждённое состояние зафиксирует
+            // её подтверждение, иначе запись устарела бы в обратном порядке
+            if (syncHasPendingOp(op.coll, op.id)) return;
+            if (op.coll === 'settings') sync.saved.settings = cloudStable(op.data);
+            else if (op.data) sync.saved[op.coll][op.id] = cloudStable(op.data);
+            else delete sync.saved[op.coll][op.id];
+            if (op.id) {
+                sync.ackedAt.set(op.id, Date.now());
+                if (sync.ackedAt.size > 400) {
+                    const cutoff = Date.now() - 120000;
+                    sync.ackedAt.forEach((t, id) => { if (t < cutoff) sync.ackedAt.delete(id); });
+                }
+            }
+            syncPersistSaved();
         }
 
         // есть ли неотправленное (очередь) или отправленное-но-неподтверждённое
@@ -12182,6 +12786,125 @@ theme: 'system',
             if (sync.inflight.has(key)) return true;
             if (sync.queue.some(op => op.coll === coll && op.id === id)) return true;
             return sync.dead.some(op => op.coll === coll && op.id === id);
+        }
+
+        // сервер ответил полным набором коллекции и документа там ТОЧНО нет
+        // (либо ответ устарел относительно нашей записи — тогда не утверждаем):
+        // заживление/выравнивание не должно отправлять удаление того, чего
+        // в облаке давно нет (устаревший кэш Firestore принёс «призрака» —
+        // 1.17.0)
+        function syncMissingOnServer(coll, id) {
+            const ids = sync.serverIds[coll];
+            if (!ids || ids.has(id)) return false;
+            if (syncHasPendingOp(coll, id)) return false;
+            const acked = sync.ackedAt.get(id);
+            return !(acked && acked >= sync.serverIdsAt[coll]);
+        }
+
+        // документ ТОЧНО на сервере и ветка заживления может ставить его
+        // удаление в очередь: снапшот не из кэша принёс сам документ (он
+        // есть на сервере по определению); снапшот из кэша мог устареть —
+        // тогда спрашиваем последний полный набор сервера, а пока его нет
+        // (первый ответ ещё не пришёл) — считаем неизвестным: тень держит
+        // документ, решение примет первый diff
+        function syncPresentOnServer(coll, id, fromCache) {
+            if (!fromCache) return true;
+            const ids = sync.serverIds[coll];
+            return !!ids && ids.has(id);
+        }
+
+        // снапшот не из кэша = полный набор сервера: запомнить его ДО
+        // применения изменений (ветки заживления спрашивают сервер) и
+        // вернуть множество id (null — снапшот из кэша, набор неизвестен)
+        function syncServerIdSet(coll, snap) {
+            if (!snap.metadata || snap.metadata.fromCache || !snap.docs || typeof snap.docs.forEach !== 'function') return null;
+            const ids = new Set();
+            snap.docs.forEach(d => ids.add(d.id));
+            sync.serverIds[coll] = ids;
+            sync.serverIdsAt[coll] = Date.now();
+            return ids;
+        }
+
+        // облачная правка хранилища при ОТЛОЖЕННОЙ пересборке DOM (1.17.0).
+        // Пересборка откладывается на время правки, отсчёта, полёта карточки,
+        // перетаскивания и окна дедлайна (domRebuildBlocked), а в фоновой
+        // вкладке её таймер троттлится — иногда на минуты. Всё это время DOM
+        // (и массив корзины в памяти) устаревает относительно хранилища.
+        // Раньше любой saveTasks/saveTrash («Готово» в правке, истёкший отсчёт,
+        // новая задача…) сериализовал УСТАРЕВШИЙ DOM поверх хранилища: задача,
+        // добавленная на другом устройстве, выпадала из хранилища — и diff
+        // СТИРАЛ её документ в облаке; удалённая на другом устройстве задача
+        // наоборот перезаписывалась из устаревшей карточки и загружалась
+        // обратно (комментарий у syncScheduleDom «localStorage уже содержит
+        // изменения, ничего не теряется» был верен ровно до первого saveTasks).
+        // Теперь на момент облачной правки запоминается, чем карточка/запись
+        // были в DOM/памяти, и сериализация сверяется с этим снимком
+        function syncMarkStale(coll, id) {
+            if (!id) return;
+            if (coll === 'tasks') {
+                const sel = 'li[data-id="' + CSS.escape(id) + '"]';
+                const card = document.querySelector('#tasksBlocks ' + sel + ':not(.clone-task), #completedList ' + sel);
+                // карточка под правкой не сериализуется вовсе — её закрытие
+                // сливает облачные изменения само (freshTaskEntry, 1.12.3)
+                if (card && card.querySelector('.task-text-editing')) return;
+                sync.domPending.set(id, card ? cloudStable(getTaskDataFromElement(card)) : null);
+            } else {
+                const t = Array.isArray(trashTasks) ? trashTasks.find(x => x && x.id === id) : null;
+                sync.trashPending.set(id, t ? cloudStable(syncSanitize(t)) : null);
+            }
+        }
+
+        // сериализация DOM → хранилище с учётом облачных изменений, до которых
+        // DOM ещё не добрался. Для каждой ждущей записи: карточки в DOM нет,
+        // а в хранилище задача есть — DOM её никогда не видел, берём из
+        // хранилища; карточка есть и НЕ менялась с момента облачной правки —
+        // облачная версия новее (в т.ч. «удалена на другом устройстве»);
+        // карточку убрали или поменяли ЗДЕСЬ — локальное главнее (LWW)
+        function syncMergePendingTasks(tasks, prevTasks) {
+            if (!Array.isArray(prevTasks)) prevTasks = [];
+            sync.domPending.forEach((snap, id) => {
+                const i = tasks.findIndex(t => t && t.id === id);
+                const stored = prevTasks.find(t => t && t.id === id) || null;
+                if (i === -1) {
+                    if (snap === null && stored) tasks.push(stored);
+                    return;
+                }
+                if (snap !== null && cloudStable(tasks[i]) === snap) {
+                    if (stored) tasks[i] = stored;
+                    else tasks.splice(i, 1);
+                }
+            });
+        }
+
+        // то же для корзины: её массив живёт в памяти и перечитывается только
+        // при пересборке (loadTrash) — пришедший/снятый в облаке камень не
+        // должен пропадать/возвращаться от локальной правки корзины
+        function syncMergePendingTrash() {
+            let stored = [];
+            try { stored = JSON.parse(localStorage.getItem('trashTasks') || '[]'); } catch (e) { stored = []; }
+            if (!Array.isArray(stored)) stored = [];
+            sync.trashPending.forEach((snap, id) => {
+                const i = trashTasks.findIndex(t => t && t.id === id);
+                const cur = i === -1 ? null : cloudStable(syncSanitize(trashTasks[i]));
+                if (cur !== snap) return;
+                const remote = stored.find(t => t && t.id === id) || null;
+                if (!remote) { if (i !== -1) trashTasks.splice(i, 1); }
+                else if (i === -1) trashTasks.push(remote);
+                else trashTasks[i] = remote;
+            });
+        }
+
+        // локальная версия документа изменилась с последнего подтверждения
+        // сервером (правка/повторное удаление без сети, запись не ушла) —
+        // неотправленное намерение устройства, серверное отсутствие его
+        // не отменяет (diff доотправит)
+        function syncLocalEdited(coll, id, confirmedJson) {
+            const key = coll === 'tasks' ? 'myTasks' : 'trashTasks';
+            let arr;
+            try { arr = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { arr = []; }
+            if (!Array.isArray(arr)) return false;
+            const local = arr.find(t => t && t.id === id);
+            return !!local && cloudStable(syncSanitize(local)) !== confirmedJson;
         }
 
         // Firestore не хранит undefined и отклоняет такие документы —
@@ -12206,7 +12929,7 @@ theme: 'system',
         // применить удалённый документ к localStorage. true — содержимое
         // реально изменилось (нужна пересборка DOM). Эхо собственной записи
         // и повторные события «без изменений» отсеиваются сравнением с тенью
-        function syncApplyRemote(coll, id, data) {
+        function syncApplyRemote(coll, id, data, fromCache) {
             // локальное намерение (в очереди / в полёте / в dead-letter)
             // главнее сервера: пока наша операция не подтверждена, сервер
             // держит старое состояние, и опрос воскрешал удалённые задачи
@@ -12215,9 +12938,42 @@ theme: 'system',
             const shadow = coll === 'tasks' ? sync.shadowTasks : sync.shadowTrash;
             const json = data ? cloudStable(data) : null;
             if ((shadow.get(id) || null) === json) return false;
+            syncMarkStale(coll, id);
             let arr;
             try { arr = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { arr = []; }
+            if (!Array.isArray(arr)) arr = [];
             const idx = arr.findIndex(t => t && t.id === id);
+            // 1.17.0: НЕОТПРАВЛЕННЫЕ НАМЕРЕНИЯ УСТРОЙСТВА. Тень стартует с
+            // подтверждённого сервером состояния, поэтому «в тени есть, а
+            // локально нет» до первого pull означает не «сервер принёс
+            // новое», а «задачу удалили ЗДЕСЬ, пока облако было недоступно»
+            // (нет сети в момент запуска, первый снапшот ещё не пришёл,
+            // запись потеряна при закрытии страницы). Раньше серверная копия
+            // дописывалась обратно, а ветка 1.12.3 снимала локальный камень:
+            // задача возвращалась в список, из корзины исчезала, удаление в
+            // облако не уходило. То же для правки: локальная версия,
+            // изменившаяся с последнего подтверждения, не затирается серверной
+            // той же давности (строго новее по меткам — сервер выигрывает)
+            if (data && !cloud.firstSyncDone) {
+                const local = idx >= 0 ? arr[idx] : null;
+                const believed = shadow.get(id);
+                if (!local && believed !== undefined) return false; // diff догонит удаление документа
+                if (local) {
+                    // неотправленное намерение: локальная версия изменилась с
+                    // последнего подтверждения (тень это помнит) либо — на
+                    // устройстве БЕЗ подтверждённого состояния (первый запуск
+                    // 1.17.0, новое устройство) — просто новее серверной по
+                    // меткам. Иначе правка, сделанная до первого снимка, на
+                    // таком устройстве молча затиралась старой серверной копией
+                    const unconfirmed = believed !== undefined
+                        ? believed !== cloudStable(syncSanitize(local))
+                        : taskNewerThan(local, data);
+                    if (unconfirmed && !taskNewerThan(data, local)) {
+                        shadow.set(id, json); // локальная остаётся, diff доотправит
+                        return false;
+                    }
+                }
+            }
             // 1.12.3: заживление гонок «одно устройство удалило — другое
             // ожило/правило». Судим по меткам времени: у задачи новее
             // (editedAt/restoredAt/completedAt/createdAt) — камень устарел,
@@ -12237,10 +12993,23 @@ theme: 'system',
                     const taskWins = newest && new Date(newest) > new Date(data.deletedAt);
                     if (taskWins) {
                         // задача новее — камень устарел: не применяем, снимаем
-                        // тень и гасим устаревший камень в облаке
-                        shadow.delete(id);
-                        sync.queue.push({ coll: 'trash', id, data: null });
-                        syncScheduleFlush();
+                        // тень и гасим устаревший камень в облаке. Но только
+                        // если он там ЕСТЬ (1.17.0): снапшот мог прийти из
+                        // устаревшего кэша — тогда сервер о камне уже не знает,
+                        // а удаление «в никуда» уходило в облако при каждом
+                        // запуске. Пока набор сервера неизвестен — тень держит
+                        // камень, решение примет первый diff
+                        delete sync.saved.trash[id];
+                        syncPersistSaved();
+                        if (syncPresentOnServer('trash', id, fromCache)) {
+                            shadow.delete(id);
+                            sync.queue.push({ coll: 'trash', id, data: null });
+                            syncScheduleFlush();
+                        } else if (!sync.serverIds.trash) {
+                            shadow.set(id, json);
+                        } else {
+                            shadow.delete(id);
+                        }
                         return false;
                     }
                     // камень новее: активная задача удаляется вместе с ним.
@@ -12255,9 +13024,38 @@ theme: 'system',
                         // есть, локально нет» и догонит удаление документа
                     }
                 } else if (coll === 'tasks' && otherIdx >= 0) {
-                    // задача (вос)рождается, а её старый камень ещё лежит
-                    // локально — снять его, иначе «призрак»: задача и в
-                    // активных, и в корзине. Очистку облака ведёт устройство,
+                    // 1.17.0: симметрия с веткой выше — камень НОВЕЕ задачи
+                    // означает, что прилетел устаревший документ (устройство,
+                    // не видевшее удаления, повторно доставило свою копию —
+                    // например, доотправило её после долгого офлайна). Задачу
+                    // не воскрешаем, камень держим, удаление документа — в очередь
+                    const stone = otherArr[otherIdx];
+                    const taskStamp = taskActivityStamp(data);
+                    if (stone && stone.deletedAt && taskStamp && new Date(stone.deletedAt) > new Date(taskStamp)) {
+                        if (idx >= 0) {
+                            // «призрак»: задача была и в активных локально — камень выигрывает
+                            arr.splice(idx, 1);
+                            try { localStorage.setItem(key, JSON.stringify(arr)); } catch (e) { notifyStorageError(); return false; }
+                        }
+                        shadow.set(id, sync.saved.tasks[id] || json);
+                        // 1.17.0: удаление документа — только если он ТОЧНО на
+                        // сервере (устаревший кэш приносит «призрака», которого
+                        // в облаке уже нет); набор сервера неизвестен — тень
+                        // держит документ, решение примет первый diff
+                        if (syncPresentOnServer('tasks', id, fromCache)) {
+                            shadow.delete(id);
+                            if (!sync.queue.some(op => op.coll === 'tasks' && op.id === id && op.data === null)) {
+                                sync.queue.push({ coll: 'tasks', id, data: null });
+                                syncScheduleFlush();
+                            }
+                        } else if (sync.serverIds.tasks) {
+                            shadow.delete(id);
+                        }
+                        return false;
+                    }
+                    // задача новее камня (вос)рождается, а её старый камень
+                    // ещё лежит локально — снять его, иначе «призрак»: задача и
+                    // в активных, и в корзине. Очистку облака ведёт устройство,
                     // сделавшее воскрешение; если та операция потеряется —
                     // камень придёт повторно и ветка выше вычистит его
                     otherArr.splice(otherIdx, 1);
@@ -12268,13 +13066,59 @@ theme: 'system',
             if (data) {
                 if (idx >= 0) arr[idx] = data; else arr.push(data);
                 shadow.set(id, json);
+                sync.saved[coll][id] = json;
             } else {
-                if (idx === -1) { shadow.delete(id); return false; }
+                delete sync.saved[coll][id];
+                if (idx === -1) {
+                    shadow.delete(id);
+                    // вторая вкладка того же браузера уже убрала задачу из
+                    // хранилища, но DOM ЭТОЙ вкладки ещё держит карточку (1.17.0)
+                    if (coll === 'tasks' && syncCardInDom(id)) return true;
+                    return false;
+                }
                 arr.splice(idx, 1);
                 shadow.delete(id);
             }
+            syncPersistSaved();
             try { localStorage.setItem(key, JSON.stringify(arr)); } catch (e) { notifyStorageError(); return false; }
             return true;
+        }
+
+        // версия a строго новее версии b по меткам активности
+        function taskNewerThan(a, b) {
+            const sa = taskActivityStamp(a), sb = taskActivityStamp(b);
+            if (!sa) return false;
+            if (!sb) return true;
+            return new Date(sa) > new Date(sb);
+        }
+
+        // карточка с таким id ещё в DOM (активные/выполненные, без клонов)
+        function syncCardInDom(id) {
+            if (!id) return false;
+            const sel = 'li[data-id="' + CSS.escape(id) + '"]';
+            return !!document.querySelector('#tasksBlocks ' + sel + ':not(.clone-task), #completedList ' + sel);
+        }
+
+        // сверка с ПОЛНЫМ набором сервера (снапшот не из кэша / прямой опрос),
+        // 1.17.0: документ, который есть в тени, но которого на сервере больше
+        // нет, удаляется с другого устройства, а событие не дошло (мёртвый
+        // поток, страница спала) — убираем локально. Не трогаем операции в
+        // пути и свежеподтверждённые документы (снапшот мог быть старее
+        // собственной записи). true — что-то убрали (нужна пересборка)
+        function syncReconcileMissing(coll, serverIds) {
+            let changed = false;
+            const now = Date.now();
+            sync[coll === 'tasks' ? 'shadowTasks' : 'shadowTrash'].forEach((json, id) => {
+                if (serverIds.has(id) || syncHasPendingOp(coll, id)) return;
+                const acked = sync.ackedAt.get(id);
+                if (acked && now - acked < 120000) return;
+                // локальная версия изменилась с последнего подтверждения —
+                // неотправленное намерение (правка без сети): серверное
+                // отсутствие его не отменяет, diff доотправит
+                if (syncLocalEdited(coll, id, json)) return;
+                if (syncApplyRemote(coll, id, null, false)) changed = true;
+            });
+            return changed;
         }
 
         // локальный diff: сравнить localStorage с тенью, поставить в очередь
@@ -12286,13 +13130,17 @@ theme: 'system',
             if (!cloud.ready || !cloud.user || !sync.gotTasks) return;
             const ed = document.querySelector('.task-text-editing');
             const editingId = ed && ed.closest('li') ? ed.closest('li').dataset.id : null;
-            const tasks = JSON.parse(localStorage.getItem('myTasks') || '[]');
+            const readArr = k => { let a; try { a = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { a = []; } return Array.isArray(a) ? a : []; };
+            const tasks = readArr('myTasks');
             const seen = new Set();
+            // стабильная строка всегда от ОЧИЩЕННОГО объекта (как уходит в
+            // облако): тень и подтверждённое состояние сравнимы с любым
+            // источником — локальным, снапшотом, подтверждением записи
             tasks.forEach(t => {
                 if (!t || !t.id) return;
                 seen.add(t.id);
                 if (t.id === editingId) return;
-                const json = cloudStable(t);
+                const json = cloudStable(syncSanitize(t));
                 if (sync.shadowTasks.get(t.id) !== json) {
                     sync.shadowTasks.set(t.id, json);
                     sync.queue.push({ coll: 'tasks', id: t.id, data: syncSanitize(t) });
@@ -12301,15 +13149,18 @@ theme: 'system',
             sync.shadowTasks.forEach((json, id) => {
                 if (!seen.has(id) && id !== editingId) {
                     sync.shadowTasks.delete(id);
+                    // документа на сервере давно нет (другое устройство удалило
+                    // его, а событие не дошло) — удалять в облаке нечего
+                    if (syncMissingOnServer('tasks', id)) return;
                     sync.queue.push({ coll: 'tasks', id, data: null });
                 }
             });
-            const trash = JSON.parse(localStorage.getItem('trashTasks') || '[]');
+            const trash = readArr('trashTasks');
             const seenT = new Set();
             trash.forEach(t => {
                 if (!t || !t.id) return;
                 seenT.add(t.id);
-                const json = cloudStable(t);
+                const json = cloudStable(syncSanitize(t));
                 if (sync.shadowTrash.get(t.id) !== json) {
                     sync.shadowTrash.set(t.id, json);
                     sync.queue.push({ coll: 'trash', id: t.id, data: syncSanitize(t) });
@@ -12318,12 +13169,18 @@ theme: 'system',
             sync.shadowTrash.forEach((json, id) => {
                 if (!seenT.has(id)) {
                     sync.shadowTrash.delete(id);
+                    if (syncMissingOnServer('trash', id)) return;
                     sync.queue.push({ coll: 'trash', id, data: null });
                 }
             });
             const settings = cloudSettingsForCloud();
             const sjson = cloudStable(settings);
-            if (sync.shadowSettings !== sjson) {
+            // настройки — только после того, как устройство видело облачный
+            // документ (1.17.0): раньше правка настройки в окне «первый pull
+            // начался, документ настроек ещё не приехал» уходила в облако
+            // устаревшей и затирала чужие изменения; теперь его применяет
+            // первый pull (втроём с локальными правками), diff — следом
+            if (sync.gotSettings && sync.shadowSettings !== sjson) {
                 sync.shadowSettings = sjson;
                 sync.queue.push({ coll: 'settings', id: 'state', data: syncSanitize(settings) });
             }
@@ -12345,8 +13202,22 @@ theme: 'system',
             sync.flushTimer = null;
             if (!cloud.ready || !cloud.user || !cloud.fs || !sync.queue.length) return;
             const uid = cloud.user.uid;
+            // один документ — одна операция в пачке (последняя по счёту):
+            // несколько правок одного документа в пределах дебаунса больше не
+            // задваивают запись (настройки после каждого добавления задачи)
+            const lastAt = new Map();
+            sync.queue.forEach((op, i) => lastAt.set(op.coll + '/' + op.id, i));
+            sync.queue = sync.queue.filter((op, i) => lastAt.get(op.coll + '/' + op.id) === i);
             while (sync.queue.length) {
-                const chunk = sync.queue.splice(0, 400);
+                let chunk = sync.queue.splice(0, 400);
+                // настройки уходят ОТДЕЛЬНО от пачки — через запись со сверкой
+                // (syncCommitSettings, 1.17.0)
+                chunk.filter(op => op.coll === 'settings').forEach(op => {
+                    sync.inflight.set(op.coll + '/' + op.id, op);
+                    syncCommitSettings(op, uid);
+                });
+                chunk = chunk.filter(op => op.coll !== 'settings');
+                if (!chunk.length) continue;
                 // в полёте с момента splice до подтверждения: в этом окне
                 // опрос/watch не должны видеть серверное состояние поверх
                 // локального намерения (syncApplyRemote гвардится inflight)
@@ -12363,7 +13234,10 @@ theme: 'system',
                     else batch.delete(ref);
                 });
                 batch.commit().then(() => {
-                    chunk.forEach(op => sync.inflight.delete(op.coll + '/' + op.id));
+                    chunk.forEach(op => {
+                        sync.inflight.delete(op.coll + '/' + op.id);
+                        syncAck(op);
+                    });
                     cloudUpdateStatus(false);
                 }).catch((err) => {
                     console.error('Ошибка записи в Firebase (пачка из ' + chunk.length + '):', err && (err.code || err.message) || err);
@@ -12373,6 +13247,74 @@ theme: 'system',
                     chunk.forEach(op => syncWriteOne(op, uid));
                 });
             }
+        }
+
+        // запись настроек (1.17.0) — ВСЕГДА со сверкой: сначала чтение
+        // облачного документа (+1 чтение на запись настроек), затем запись.
+        // Облачная версия изменилась с последнего подтверждения — значит,
+        // есть чужие правки: наши накладываются поверх них трёхсторонним
+        // слиянием, а не затирают их целиком (устаревшая запись «всё
+        // локальное» — устройство было без сети или поток событий молчал —
+        // рассыпала порядок задач, созданных на другом устройстве).
+        // Сервер на сверку не ответил — операция ждёт связи в НАШЕЙ очереди:
+        // очередь SDK отправила бы её вслепую при появлении сети. Страница
+        // закрыта с ожиданием — diff следующего запуска создаст операцию
+        // заново (локальное ≠ подтверждённому состоянию)
+        function syncCommitSettings(op, uid) {
+            const key = op.coll + '/' + op.id;
+            const ref = cloud.fs.doc(cloud.db, 'taskStates', uid);
+            const write = data => cloud.fs.setDoc(ref, { settings: data, updatedAt: cloud.fs.serverTimestamp() })
+                .then(() => {
+                    sync.inflight.delete(key);
+                    syncAck({ coll: op.coll, id: op.id, data });
+                    cloudUpdateStatus(false);
+                });
+            let verified = false;
+            cloud.fs.getDoc(ref, { source: 'server' }).then((snap) => {
+                let data = op.data;
+                try {
+                    const server = snap.exists() ? snap.data().settings || null : null;
+                    const serverJson = server && typeof server === 'object' ? cloudStable(cloudStripLocal(server)) : null;
+                    // готовность здесь — сама подтверждённая строка, а не
+                    // savedReady (флаг «файл был на диске при старте»): на
+                    // устройстве, где 1.17.0 запущен ВПЕРВЫЕ, флаг до конца
+                    // сессии остаётся false, и офлайн-перестановка при выходе
+                    // в сеть уходила без слияния — задачи, добавленные на
+                    // другом устройстве, выпадали из порядка. К моменту любого
+                    // конфликта строка уже есть: её применяет первый pull
+                    // (syncApplySettings) или подтверждение собственной записи
+                    if (serverJson && sync.saved.settings && serverJson !== sync.saved.settings) {
+                        data = mergeSettingsThreeWay(op.data, JSON.parse(serverJson), JSON.parse(sync.saved.settings));
+                    }
+                } catch (e) { data = op.data; }
+                verified = true;
+                op.data = data;
+                return write(data);
+            }).catch((err) => {
+                if (verified) {
+                    console.error('Ошибка записи настроек:', err && (err.code || err.message) || err);
+                    cloudShowConnError(err);
+                    syncWriteOne(op, uid); // in-flight держится до успеха / 3 неудач
+                    return;
+                }
+                // сверка не состоялась: unavailable — офлайн, ждём связи
+                // (это не ошибка — как запись задачи без сети); иная ошибка
+                // считается неудачей — три подряд → dead-letter
+                const offline = !!(err && err.code === 'unavailable');
+                if (!offline) {
+                    op.fails = (op.fails || 0) + 1;
+                    cloudShowConnError(err);
+                }
+                if ((op.fails || 0) >= 3) {
+                    sync.inflight.delete(key);
+                    sync.dead.push(op);
+                    console.error('Операция настроек отложена в dead-letter (3 неудачи):', err && (err.code || err.message) || err);
+                    return;
+                }
+                sync.inflight.delete(key);
+                sync.queue.push(op);
+                if (!sync.flushTimer) sync.flushTimer = setTimeout(syncFlush, 15000);
+            });
         }
 
         function syncWriteOne(op, uid) {
@@ -12388,6 +13330,7 @@ theme: 'system',
             }
             p.then(() => {
                 sync.inflight.delete(op.coll + '/' + op.id);
+                syncAck(op);
                 cloudUpdateStatus(false);
             }).catch((err) => {
                 op.fails = (op.fails || 0) + 1;
@@ -12465,10 +13408,21 @@ theme: 'system',
         // animateRemove держат карточку 400мс в DOM с классом removing, а
         // pending-move к этому моменту уже снят — без гварда пересборка в окне
         // воссоздавала задачу из старого хранилища, и saveTasks по прилёту
-        // сериализовал её ДВАЖДЫ (копия от пересборки + оригинал)
+        // сериализовал её ДВАЖДЫ (копия от пересборки + оригинал).
+        // Открыто окно дедлайна СУЩЕСТВУЮЩЕЙ задачи (1.17.0): окно держит
+        // ссылку на её карточку — пересборка заменит узел, и «Сохранить»
+        // записал бы срок в снятую с DOM копию
+        function domRebuildBlocked() {
+            return !!(document.querySelector('.task-text-editing')
+                || document.querySelector('#tasksBlocks li.pending-move')
+                || document.querySelector('li.removing')
+                // идёт перетаскивание (основной список или панель закреплённых):
+                // пересборка оторвёт источник от DOM (1.17.0)
+                || document.querySelector('#tasksBlocks li.dragging')
+                || (deadlineModal.classList.contains('active') && currentEditingTask));
+        }
         function syncScheduleDom() {
-            if (document.querySelector('.task-text-editing') || document.querySelector('li.pending-move')
-                || document.querySelector('li.removing')) {
+            if (domRebuildBlocked()) {
                 sync.domDirty = true;
                 return;
             }
@@ -12477,8 +13431,7 @@ theme: 'system',
         }
 
         function syncRefreshDom() {
-            if (document.querySelector('.task-text-editing') || document.querySelector('li.pending-move')
-                || document.querySelector('li.removing')) {
+            if (domRebuildBlocked()) {
                 sync.domDirty = true;
                 return;
             }
@@ -12515,41 +13468,23 @@ theme: 'system',
                 let changed = false;
                 if (tR.status === 'fulfilled') {
                     sync.gotTasks = true;
-                    tR.value.forEach(d => { if (syncApplyRemote('tasks', d.id, syncStripDoc(d.data()))) changed = true; });
+                    const ids = syncServerIdSet('tasks', { metadata: { fromCache: false }, docs: tR.value });
+                    tR.value.forEach(d => { if (syncApplyRemote('tasks', d.id, syncStripDoc(d.data()), false)) changed = true; });
+                    if (syncReconcileMissing('tasks', ids)) changed = true;
                 } else {
                     cloudShowConnError(tR.reason);
                 }
                 if (trR.status === 'fulfilled') {
                     sync.gotTrash = true;
-                    trR.value.forEach(d => { if (syncApplyRemote('trash', d.id, syncStripDoc(d.data()))) changed = true; });
+                    const idsT = syncServerIdSet('trash', { metadata: { fromCache: false }, docs: trR.value });
+                    trR.value.forEach(d => { if (syncApplyRemote('trash', d.id, syncStripDoc(d.data()), false)) changed = true; });
+                    if (syncReconcileMissing('trash', idsT)) changed = true;
                 } else {
                     cloudShowConnError(trR.reason);
                 }
                 if (sR.status === 'fulfilled') {
                     sync.gotSettings = true;
-                    // наша настройочная операция ещё не подтверждена —
-                    // серверные настройки устарели, не затирать локальные
-                    if (sR.value.exists() && !syncHasPendingOp('settings', 'state')) {
-                        // настройки: пришедшее объединяется с локальным — тема и
-                        // телефонные напоминания остаются локальными
-                        const incoming = sR.value.data().settings || {};
-                        const local = JSON.parse(localStorage.getItem('appSettings') || '{}');
-                        if (typeof local.theme === 'string') incoming.theme = local.theme;
-                        ['phoneRemindDeadlines', 'phoneRemindDeadlinesMin', 'phoneRemindRepeats', 'phoneRemindRepeatsMin', 'widgetUpcomingDays', 'widgetFontSize', 'widgetTodayFirst'].forEach(k => {
-                            if (local[k] !== undefined) incoming[k] = local[k];
-                        });
-                        const json = cloudStable(incoming);
-                        if (json !== sync.shadowSettings) {
-                            sync.shadowSettings = json;
-                            localStorage.setItem('appSettings', JSON.stringify(incoming));
-                            loadSettings();
-                            applyTheme();
-                            applyTaskFontSize();
-                            // в настройках мог приехать порядок задач без
-                            // дедлайна с другого устройства — пересобрать список
-                            syncScheduleDom();
-                        }
-                    }
+                    if (sR.value.exists() && syncApplySettings(Object.assign({}, sR.value.data().settings || {}))) changed = true;
                 } else {
                     cloudShowConnError(sR.reason);
                 }
@@ -12559,9 +13494,132 @@ theme: 'system',
                     flushNativeConfirm();
                     syncLocalDiff(); // первый pull — объединение (или обычный diff после него)
                     if (!wasDone) cloudUpdateStatus(true);
+                    orderGcRun();
                 }
                 if (changed) syncScheduleDom();
             }).catch((err) => { console.error('Ошибка прямого опроса сервера:', err); cloudShowConnError(err); });
+        }
+
+        // применить облачные настройки (1.17.0: единый путь для подписки и
+        // прямого опроса — раньше две копии одного кода расходились).
+        // incoming — settings из документа; локальные ключи устройства (тема,
+        // телефонные напоминания, виджет) переносятся из локальных настроек.
+        // true — применили (нужна пересборка списка: в настройках живут оба
+        // порядка задач)
+        function syncApplySettings(incoming) {
+            // настройочная операция в полёте — серверные настройки устарели
+            // (наши локальные новее по намерению)
+            if (syncHasPendingOp('settings', 'state')) return false;
+            // каноническая форма — БЕЗ локальных ключей, ровно как в diff:
+            // эхо собственной записи узнаётся и больше не пересобирает список
+            const cloudJson = cloudStable(cloudStripLocal(Object.assign({}, incoming)));
+            if (cloudJson === sync.shadowSettings) return false; // эхо собственной записи
+            // первый pull: локальные настройки изменены, но ещё не подтверждены
+            // сервером (правка без сети, запись потеряна при закрытии страницы) —
+            // облачная версия их не затирает, diff доотправит локальную.
+            // 1.17.0 — не «всё локальное», а трёхстороннее слияние: ключи,
+            // которые локально НЕ менялись, и задачи, добавленные с другого
+            // устройства, берутся из облака (иначе запуск отложенного устройства
+            // откатывал чужие правки и рассыпал чужой порядок задач)
+            let next = incoming;
+            if (!cloud.firstSyncDone && sync.savedReady && sync.saved.settings !== null
+                && sync.saved.settings !== cloudStable(cloudSettingsForCloud())) {
+                let base = null, remote = null;
+                try { base = JSON.parse(sync.saved.settings); remote = JSON.parse(cloudJson); } catch (e) { base = null; }
+                next = base && typeof base === 'object' && remote
+                    ? mergeSettingsThreeWay(cloudSettingsForCloud(), remote, base)
+                    : incoming;
+            }
+            let local = {};
+            try { local = JSON.parse(localStorage.getItem('appSettings') || '{}'); } catch (e) { local = {}; }
+            if (!local || typeof local !== 'object' || Array.isArray(local)) local = {};
+            if (typeof local.theme === 'string') next.theme = local.theme;
+            ['phoneRemindDeadlines', 'phoneRemindDeadlinesMin', 'phoneRemindRepeats', 'phoneRemindRepeatsMin', 'widgetUpcomingDays', 'widgetFontSize', 'widgetTodayFirst'].forEach(k => {
+                if (local[k] !== undefined) next[k] = local[k];
+            });
+            const prevLang = appSettings ? appSettings.language : null;
+            sync.shadowSettings = cloudJson;
+            sync.saved.settings = cloudJson;
+            syncPersistSaved();
+            try { localStorage.setItem('appSettings', JSON.stringify(next)); } catch (e) { notifyStorageError(); return false; }
+            loadSettings();
+            // язык — синхронизируемая настройка: сменили на другом устройстве
+            // → интерфейс переключается целиком, а не наполовину
+            if (prevLang && appSettings.language !== prevLang) applyLanguage();
+            applyTheme();
+            applyTaskFontSize();
+            return true;
+        }
+
+        // трёхстороннее слияние настроек первого pull (1.17.0): base —
+        // последнее подтверждённое сервером состояние, local — настройки
+        // устройства (могли меняться без сети), remote — облачная версия
+        // (могла меняться с другого устройства). Ключ, который локально НЕ
+        // менялся, берётся из облака; порядок задач — расстановка устройства
+        // плюс задачи, добавленные на другом устройстве
+        function mergeSettingsThreeWay(local, remote, base) {
+            const out = Object.assign({}, local);
+            const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+            Object.keys(remote).forEach(k => {
+                if (k === 'noDeadlineOrder' || k === 'pinnedOrder') {
+                    out[k] = mergeOrderThreeWay(local[k], remote[k], base[k], remote.newTaskOnTop);
+                    return;
+                }
+                if (same(local[k], base[k])) out[k] = remote[k];
+            });
+            return out;
+        }
+
+        // порядок задач втроём. Главнее та сторона, которая МЕНЯЛА расстановку
+        // известных базе задач:
+        // • локально расстановку не трогали (только добавили/убрали задачи) —
+        //   главнее облачная: иначе устройство, добавившее задачу без сети,
+        //   при выходе в сеть откатывало перестановку, сделанную тем временем
+        //   на другом устройстве (список «сам» возвращался к прежнему виду);
+        // • локально двигали — главнее локальная (устройство переставляло без
+        //   сети), а задачи, добавленные на другом устройстве, встают туда же,
+        //   где оно их поставило: блоком (как шли подряд) в начало, в конец
+        //   или между прежними соседями
+        // id, известный базе, но локально выбывший (удален, выполнен),
+        // в порядок не возвращается
+        function orderPlaceBlocks(out, src, want, onTop) {
+            for (let i = 0; i < src.length; ) {
+                if (!want.has(src[i])) { i++; continue; }
+                let j = i;
+                while (j < src.length && want.has(src[j])) j++;
+                const block = src.slice(i, j);
+                let at = -1;
+                if (i === 0) at = 0;
+                else if (j === src.length) at = out.length;
+                else {
+                    for (let k = i - 1; k >= 0 && at < 0; k--) { const p = out.indexOf(src[k]); if (p >= 0) at = p + 1; }
+                    for (let k = j; k < src.length && at < 0; k++) { const p = out.indexOf(src[k]); if (p >= 0) at = p; }
+                }
+                if (at < 0) at = onTop ? 0 : out.length;
+                out.splice.apply(out, [at, 0].concat(block));
+                i = j;
+            }
+            return out;
+        }
+        function mergeOrderThreeWay(local, remote, base, newOnTop) {
+            const ok = a => Array.isArray(a) ? a.filter((id, i) => a.indexOf(id) === i) : [];
+            const L = ok(local), R = ok(remote), BASE = ok(base);
+            const inBase = new Set(BASE), inL = new Set(L);
+            const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+            // расстановка известных базе id — только тех, кого знают обе стороны
+            const localMoved = !same(L.filter(id => inBase.has(id)), BASE.filter(id => inL.has(id)));
+            if (!localMoved) {
+                const out = R.filter(id => inL.has(id) || !inBase.has(id));
+                return orderPlaceBlocks(out, L, new Set(L.filter(id => !inBase.has(id) && R.indexOf(id) < 0)), !!newOnTop);
+            }
+            const out = L.slice();
+            const added = R.filter(id => !inL.has(id) && !inBase.has(id));
+            if (!added.length) return out;
+            const known = R.filter(id => inBase.has(id));
+            const onTop = known.length
+                ? R.indexOf(added[added.length - 1]) < R.indexOf(known[0])
+                : !!newOnTop;
+            return orderPlaceBlocks(out, R, new Set(added), onTop);
         }
 
         // подписки: коллекция задач, коллекция корзины, документ настроек.
@@ -12572,10 +13630,14 @@ theme: 'system',
             sync.unsubTasks = fs.onSnapshot(fs.collection(db, 'taskStates', uid, 'tasks'), (snap) => {
                 if (!snap.metadata.fromCache) sync.lastServerSeen = Date.now();
                 let changed = false;
+                // полный набор сервера — ДО применения изменений (1.17.0)
+                const serverIds = syncServerIdSet('tasks', snap);
                 snap.docChanges().forEach(ch => {
                     const data = ch.type === 'removed' ? null : syncStripDoc(ch.doc.data());
-                    if (syncApplyRemote('tasks', ch.doc.id, data)) changed = true;
+                    if (syncApplyRemote('tasks', ch.doc.id, data, snap.metadata.fromCache)) changed = true;
                 });
+                // кого больше нет на сервере — убираем локально
+                if (serverIds && syncReconcileMissing('tasks', serverIds)) changed = true;
                 if (!snap.metadata.fromCache && !sync.gotTasks) {
                     sync.gotTasks = true;
                     syncFirstPullCheck();
@@ -12585,10 +13647,12 @@ theme: 'system',
             sync.unsubTrash = fs.onSnapshot(fs.collection(db, 'taskStates', uid, 'trash'), (snap) => {
                 if (!snap.metadata.fromCache) sync.lastServerSeen = Date.now();
                 let changed = false;
+                const serverIdsT = syncServerIdSet('trash', snap);
                 snap.docChanges().forEach(ch => {
                     const data = ch.type === 'removed' ? null : syncStripDoc(ch.doc.data());
-                    if (syncApplyRemote('trash', ch.doc.id, data)) changed = true;
+                    if (syncApplyRemote('trash', ch.doc.id, data, snap.metadata.fromCache)) changed = true;
                 });
+                if (serverIdsT && syncReconcileMissing('trash', serverIdsT)) changed = true;
                 if (!snap.metadata.fromCache && !sync.gotTrash) {
                     sync.gotTrash = true;
                     syncFirstPullCheck();
@@ -12597,32 +13661,20 @@ theme: 'system',
             }, (err) => { console.error('Ошибка подписки trash:', err); cloudShowConnError(err); });
             sync.unsubSettings = fs.onSnapshot(fs.doc(db, 'taskStates', uid), (snap) => {
                 if (!snap.metadata.fromCache) sync.lastServerSeen = Date.now();
+                // документ применяется ДО первого diff'а (1.17.0). Раньше флаг
+                // «настройки видели сервер» и syncFirstPullCheck стояли здесь, до
+                // применения — а подписки создаются в порядке «задачи → корзина
+                // → настройки», и снапшот настроек приходит последним. Тогда
+                // diff успевал поставить в очередь ЛОКАЛЬНЫЕ настройки
+                // устройства раньше, чем применялись облачные, а облачные затем
+                // отбрасывал гард собственной операции: запустившееся устройство
+                // затирало в облаке всё, что настроили с другого (порядок задач
+                // «сам» откатывался, устройства показывали разное)
+                if (snap.exists() && syncApplySettings(Object.assign({}, snap.data().settings || {}))) syncScheduleDom();
                 if (!snap.metadata.fromCache && !sync.gotSettings) {
                     sync.gotSettings = true;
                     syncFirstPullCheck();
                 }
-                if (!snap.exists()) return;
-                // настройочная операция в полёте — серверные настройки
-                // устарели (наши локальные новее по намерению)
-                if (syncHasPendingOp('settings', 'state')) return;
-                // настройки: пришедшее объединяется с локальным — тема и
-                // телефонные напоминания остаются локальными
-                const incoming = snap.data().settings || {};
-                const local = JSON.parse(localStorage.getItem('appSettings') || '{}');
-                if (typeof local.theme === 'string') incoming.theme = local.theme;
-                ['phoneRemindDeadlines', 'phoneRemindDeadlinesMin', 'phoneRemindRepeats', 'phoneRemindRepeatsMin', 'widgetUpcomingDays', 'widgetFontSize', 'widgetTodayFirst'].forEach(k => {
-                    if (local[k] !== undefined) incoming[k] = local[k];
-                });
-                const json = cloudStable(incoming);
-                if (json === sync.shadowSettings) return; // эхо собственной записи
-                sync.shadowSettings = json;
-                localStorage.setItem('appSettings', JSON.stringify(incoming));
-                loadSettings();
-                applyTheme();
-                applyTaskFontSize();
-                // в настройках мог приехать порядок задач без дедлайна с
-                // другого устройства — пересобрать список
-                syncScheduleDom();
             }, (err) => { console.error('Ошибка подписки настроек:', err); cloudShowConnError(err); });
             // страховка: если watch-поток не доставит первый снапшот,
             // прямой опрос доведёт первую синхронизацию до конца
@@ -12631,15 +13683,19 @@ theme: 'system',
 
         // все три подписки видели сервер: можно отправлять локальное и отдавать
         // отложенное подтверждение пуша. Первый pull — ОБЪЕДИНЕНИЕ: облачные
-        // документы уже применились к localStorage (совпадающие id — облачная
-        // версия), локальные задачи без аналогов в облаке уезжают наверх —
-        // потерять что-то на первом входе невозможно, диалог не нужен
+        // документы уже применились к localStorage, локальные задачи без
+        // аналогов в облаке уезжают наверх — потерять что-то на первом входе
+        // невозможно, диалог не нужен. 1.17.0: «без аналогов» — это только
+        // те, кого облак никогда не подтверждало (в тени их нет); задача,
+        // которую облако знало, а теперь не держит, удалена с другого
+        // устройства — сверка её уже убрала, а не загружать обратно
         function syncFirstPullCheck() {
             if (!sync.gotTasks || !sync.gotTrash || !sync.gotSettings) return;
             cloudSetFirstSyncDone();
             flushNativeConfirm();
             syncLocalDiff();
             cloudUpdateStatus(true);
+            orderGcRun(); // неизвестные id в порядках: облако слито — вычистить
         }
 
         function cloudShowAuthError(e) {
@@ -12798,16 +13854,32 @@ theme: 'system',
                 // уход со страницы (сворачивание обёртки, смена вкладки/окна):
                 // немедленно досылаем очередь записей — процесс может
                 // заморозиться/умереть до 300мс дебаунса
-                const flushPendingNow = () => { if (sync.flushTimer) syncFlush(); };
+                // подтверждённое состояние — тоже: до следующего запуска оно
+                // единственный свидетель неотправленных намерений устройства
+                const flushPendingNow = () => { syncFlushSaved(); if (sync.flushTimer) syncFlush(); };
                 document.addEventListener('visibilitychange', () => {
                     if (document.visibilityState === 'hidden') { flushPendingNow(); return; }
                     if (!cloud.user) return;
                     // возврат на вкладку: прямой опрос сервера — замороженная
                     // вкладка или мёртвый watch-поток догоняют и без событий
                     syncServerCheck();
+                    // пересборка, отложенная на время фоновой вкладки (таймеры
+                    // там троттлятся — порой до минуты): сразу, не ждать таймер
+                    if (sync.domDirty || sync.domTimer) {
+                        if (sync.domTimer) { clearTimeout(sync.domTimer); sync.domTimer = null; }
+                        syncRefreshDom();
+                    }
                 });
                 // уничтожение страницы (обновление APK, закрытие вкладки)
                 window.addEventListener('pagehide', flushPendingNow);
+                // связь вернулась: настройки, ждавшие сверки с сервером,
+                // уходят сразу, а не по 15-секундному повтору
+                window.addEventListener('online', () => {
+                    if (sync.queue.some(op => op.coll === 'settings')) {
+                        if (sync.flushTimer) { clearTimeout(sync.flushTimer); sync.flushTimer = null; }
+                        syncFlush();
+                    }
+                });
             } catch (e) {
                 console.error('Не удалось инициализировать Firebase:', e);
             }
@@ -12876,6 +13948,17 @@ theme: 'system',
                         box.style.opacity = '';
                     }
                 });
+                // система отменила касание (шторка, звонок, жест «назад»):
+                // без этого окно оставалось сдвинутым вместе с прозрачностью
+                // и дожидалось следующего touchend уже с чужими координатами
+                const resetBox = () => {
+                    if (!tracking) return;
+                    tracking = false;
+                    box.style.transition = 'transform 0.2s ease, opacity 0.2s ease';
+                    box.style.transform = '';
+                    box.style.opacity = '';
+                };
+                overlay.addEventListener('touchcancel', resetBox);
             });
 
             // свайп вправо по карточке: в выполненных → в корзину, в корзине → удалить навсегда
@@ -12888,6 +13971,10 @@ theme: 'system',
                     // курсора/выделение, свайп карточки отключаем целиком
                     if (!row || row.classList.contains('pending-move') || row.querySelector('.task-overlay') || row.querySelector('.task-text-editing')) return;
                     if (e.target.closest('button, .deadline-display, .task-actions, .task-completed-info, .trash-date')) return;
+                    // активный ПОВТОР, чей день ещё не наступил: свайп ничего не
+                    // делает (подтверждение — только в день срока), карточка
+                    // уезжала и возвращалась «вхолостую» (1.17.0)
+                    if (row.dataset.repeat && !reminderDueToday(row)) return;
                     li = row;
                     decided = null;
                     startX = e.touches[0].clientX;
@@ -12922,7 +14009,20 @@ theme: 'system',
                             row.style.transition = '';
                             row.style.transform = '';
                             row.style.opacity = '';
-                            action(row);
+                            // за эти 220мс список могли пересобрать (облако, другая
+                            // вкладка): захваченная строка оторвана от DOM, и
+                            // действие над ней вернуло бы в список УСТАРЕВШУЮ
+                            // копию карточки (дубль до следующей пересборки).
+                            // Работаем с живой строкей этого id; её нет — пропуск (1.17.0)
+                            let live = row;
+                            if (!row.isConnected && row.dataset.id) {
+                                const sel = 'li[data-id="' + CSS.escape(row.dataset.id) + '"]';
+                                live = listEl.querySelector(sel)
+                                    || document.querySelector('#tasksBlocks ' + sel + ':not(.clone-task)')
+                                    || document.querySelector('#completedList ' + sel)
+                                    || document.querySelector('#trashList ' + sel);
+                            }
+                            if (live) action(live);
                         }, 220);
                     } else {
                         // гасим клик только после реального горизонтального свайпа —
@@ -12953,6 +14053,14 @@ theme: 'system',
             if (isOpen) document.body.style.overflowY = 'scroll';
             else document.body.style.overflowY = '';
         }
+        // тач-прокрутка ФОНА за открытой модалкой (1.17.0): overflow:hidden на
+        // body мобильные браузеры при касании не уважают — страница ехала за
+        // окном (для колеса такой же запрет есть выше). Гасим только касание
+        // самой подложки: прокручиваемые части окна работают как раньше
+        document.addEventListener('touchmove', function(e) {
+            const t = e.target;
+            if (t && t.classList && t.classList.contains('modal-overlay')) e.preventDefault();
+        }, { passive: false });
 
         // ====================================================================
         //  Сворачивание длинных задач
@@ -13093,8 +14201,12 @@ theme: 'system',
                 let fix = 0;
                 if (r.height <= viewportH - 2 * margin) {
                     if (Math.abs(initialShift) > 1) {
-                        // прокрутка выполнялась — дотягиваем низ карточки к нижней границе экрана
-                        fix = r.bottom - (viewportH - margin);
+                        // прокрутка выполнялась — дотягиваем до ТОЙ ЖЕ границы,
+                        // к которой вели: вниз (низ карточки к нижнему краю)
+                        // или вверх (верх карточки к верхнему краю). Всегда
+                        // «низ к краю» разворачивало вверх прокрученную
+                        // карточку вниз мимо её верха (1.17.0)
+                        fix = initialShift > 0 ? r.bottom - (viewportH - margin) : r.top - margin;
                     } else if (r.bottom > viewportH - margin) {
                         fix = r.bottom - (viewportH - margin);
                     } else if (r.top < margin) {
@@ -13114,15 +14226,27 @@ theme: 'system',
         // Якорь (1.16.1): пока текст едет переходом (0.3с), страница
         // докручивается ровно на изменение высоты — задачи НИЖЕ остаются на
         // своих местах на экране, шеврон «Свернуть» не уходит из-под пальца
+        // повторный вызов до конца прежней компенсации (быстрые повторные
+        // сворачивания) владеет ею целиком: прежний цикл кадров останавливается,
+        // а прежнее значение overflow-anchor не теряется — раньше второй
+        // вызов запоминал уже выключенное значение и включал обратно «none»
+        let keepAnchorToken = 0;
+        let keepAnchorPrevStyle = null;
         function keepTasksBelowAnchored(lis, applyFn, alignEl) {
+            const token = ++keepAnchorToken;
             const list = Array.isArray(lis) ? lis : [lis];
             const startY = window.scrollY;
             const startH = list.map(el => el.getBoundingClientRect().height);
             // собственный скролл-анкоринг браузера (у панелей он и так
             // отключён, но якорь может быть ВНЕ панели, напр. шапка
             // календаря) дерётся с нашей компенсацией — гасим на время
-            const prevOverflowAnchor = document.documentElement.style.overflowAnchor;
+            if (keepAnchorPrevStyle === null) keepAnchorPrevStyle = document.documentElement.style.overflowAnchor;
             document.documentElement.style.overflowAnchor = 'none';
+            const restoreAnchor = () => {
+                if (token !== keepAnchorToken) return; // владеет более новый вызов
+                document.documentElement.style.overflowAnchor = keepAnchorPrevStyle;
+                keepAnchorPrevStyle = null;
+            };
             if (applyFn) applyFn();
             // выравнивание точки чтения (1.16.4): верх разворачиваемой
             // задачи — к верхней границе экрана (маржин 8, как в
@@ -13136,13 +14260,16 @@ theme: 'system',
             list.forEach((el, i) => { dh += el.getBoundingClientRect().height - startH[i]; });
             window.scrollTo(0, Math.max(0, startY + dh + extra));
             if (document.hidden) {
-                document.documentElement.style.overflowAnchor = prevOverflowAnchor;
+                restoreAnchor();
                 return;
             }
             const t0 = performance.now();
             let prevDelta = null;
             let stableFrames = 0;
             const step = () => {
+                if (token !== keepAnchorToken) return;
+                // карточки ушли из DOM (пересборка) — мерить больше нечего
+                if (!list.some(el => el.isConnected)) { restoreAnchor(); return; }
                 let dh = 0;
                 list.forEach((el, i) => { dh += el.getBoundingClientRect().height - startH[i]; });
                 // dh < 0 (сворачивание) — страница докручивается ВВЕРХ ровно
@@ -13153,31 +14280,39 @@ theme: 'system',
                 // высота устоялась на три кадра — переход закончился; 500мс —
                 // перестраховочный потолок (переход 0.3с)
                 if (stableFrames < 3 && performance.now() - t0 < 500) requestAnimationFrame(step);
-                else document.documentElement.style.overflowAnchor = prevOverflowAnchor;
+                else restoreAnchor();
             };
             requestAnimationFrame(step);
         }
 
-        // переключить сворачивание; разворачивается одна задача за раз
+        // переключить сворачивание; разворачивается одна задача за раз.
+        // Состояние живёт у задачи (по id) — применяется ко ВСЕМ её карточкам:
+        // оригиналу и клону в закреплённых (1.17.0: сворачивали с клона —
+        // разворачивался только клон, оригинал оставался свёрнутым; и наоборот)
         function toggleCollapse(li) {
-            if (expandedTaskIds.has(li.dataset.id)) {
-                expandedTaskIds.delete(li.dataset.id);
+            const id = li.dataset.id;
+            const own = getTaskInstances(li);
+            if (expandedTaskIds.has(id)) {
+                expandedTaskIds.delete(id);
                 // якорь — захват стартовой высоты ДО схлопывания, компенсация
                 // сразу после него (applyFn)
-                keepTasksBelowAnchored(li, () => {
-                    applyCollapseToTask(li);
-                    suppressTaskHover(li);
+                keepTasksBelowAnchored(own, () => {
+                    own.forEach(el => {
+                        applyCollapseToTask(el);
+                        suppressTaskHover(el);
+                    });
                 });
                 return;
             }
+            // другая развёрнутая задача сворачивается (по всем её карточкам)
             const others = [];
-            document.querySelectorAll('#tasksBlocks li').forEach(other => {
-                if (other !== li && expandedTaskIds.has(other.dataset.id)) {
-                    expandedTaskIds.delete(other.dataset.id);
-                    others.push(other);
-                }
+            Array.from(expandedTaskIds).forEach(otherId => {
+                if (otherId === id) return;
+                expandedTaskIds.delete(otherId);
+                const anyCard = document.querySelector('#tasksBlocks li[data-id="' + CSS.escape(otherId) + '"]');
+                if (anyCard) others.push(...getTaskInstances(anyCard));
             });
-            expandedTaskIds.add(li.dataset.id);
+            expandedTaskIds.add(id);
             if (others.length) {
                 // разворот с автосворачиванием другой развёрнутой (1.16.3):
                 // якорь КОМПЕНСИРУЕТ только схлопывание ВЫШЕ разворачиваемой —
@@ -13195,14 +14330,18 @@ theme: 'system',
                         applyCollapseToTask(other);
                         suppressTaskHover(other);
                     });
-                    applyCollapseToTask(li);
-                    suppressTaskHover(li);
+                    own.forEach(el => {
+                        applyCollapseToTask(el);
+                        suppressTaskHover(el);
+                    });
                     suppressTaskSelection(li);
                 });
                 return;
             }
-            applyCollapseToTask(li);
-            suppressTaskHover(li);
+            own.forEach(el => {
+                applyCollapseToTask(el);
+                suppressTaskHover(el);
+            });
             suppressTaskSelection(li);
             keepExpandedTaskVisible(li);
         }
@@ -13242,8 +14381,21 @@ theme: 'system',
             if (editing) {
                 // Запись истории уже снята самым браузером — не зовём back() повторно
                 editHistoryPushed = false;
+                // «Назад» — это уход фокуса ИЗВНЕ карточки: без сброса флажка
+                // (его ставит любой mousedown по карточке, ставивший курсор)
+                // обработчик blur через 0мс возвращал фокус в поле — правку
+                // нельзя было закрыть кнопкой «назад» браузера (1.17.0)
+                lastMouseDownInsideCard = false;
                 editing.blur();
             }
+        });
+        // страница уходит (перезагрузка, закрытие вкладки): открытая правка
+        // сохраняется — иначе набранный текст пропадал (в хранилище лежала
+        // лишь последняя сохранённая версия, 1.12.2). Скрытие вкладки не
+        // трогаем: туда возвращаются продолжать правку (1.17.0)
+        window.addEventListener('pagehide', function() {
+            const editing = document.querySelector('.task-text-editing');
+            if (editing && editing._saveEdit) editing._saveEdit();
         });
 
         // ====================================================================
