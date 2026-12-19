@@ -31,15 +31,28 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== location.origin) return;
+  // Навигации (страница приложения) — с обязательной сверкой с сервером:
+  // GitHub Pages отдаёт Cache-Control: max-age=600, и обычный fetch мог
+  // взять страницу из HTTP-кэша браузера — обновление доходило с задержкой
+  // до 10 минут и дольше. cache: 'no-cache' = условный запрос (304, если
+  // файл не менялся)
+  const navigate = event.request.mode === 'navigate';
+  const fresh = navigate
+    ? fetch(new Request(event.request, { cache: 'no-cache' }))
+    : fetch(event.request);
   event.respondWith(
-    fetch(event.request).then(response => {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy)).catch(() => {});
+    fresh.then(response => {
+      // в кеш — только успешный ответ: страница ошибки (404/5xx) больше не
+      // может вытеснить рабочую копию и остаться «приложением» офлайн
+      if (response && response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy)).catch(() => {});
+      }
       return response;
     }).catch(() =>
       caches.match(event.request).then(cached => {
         if (cached) return cached;
-        if (event.request.mode === 'navigate') {
+        if (navigate) {
           return caches.match('./index.html')
             .then(r => r || caches.match('./in_fixed.html'))
             .then(r => r || caches.match('./'))

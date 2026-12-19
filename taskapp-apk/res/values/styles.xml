@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- сплэш и окно сразу в цвете фона темы: без этого белый сплэш
+         «выжигал глаза» ночью. values-night перекрывает цвет в системной
+         тёмной теме; точную тему приложения MainActivity ставит по префу -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/appBg</item>
+    </style>
+</resources>

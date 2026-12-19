@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.ruz.taskapp"
+    android:versionCode="113"
+    android:versionName="1.18.2">
+
+    <!-- облачная синхронизация приложения ходит в сеть -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- напоминания: показ уведомлений (Android 13+ — рантайм-разрешение),
+         восстановление будильников после перезагрузки, точные будильники:
+         USE_EXACT_ALARM (13+ выдаётся автоматически), SCHEDULE_EXACT_ALARM
+         покрывает Android 12. Эксперимент 1.9.2 с setAlarmClock без этих
+         разрешений убил все пуши на Samsung — вернули точную схему -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- прямой системный вопрос «работать без оптимизации батареи»
+         (кнопка в настройках приложения): в глубоком сне Самсунг глушит
+         даже точные будильники без этого исключения -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- голосовой ввод задачи (1.14.0): системный диалог распознавания
+         речи (RecognizerIntent) — разрешений не нужно, микрофон внутри
+         системного окна; <queries> обязателен с Android 11: без него
+         неявный интент не резолвится, когда распознаватель — отдельное
+         приложение (Google) -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
+    <!-- targetSdk 34: на Android 15+ не включается принудительный edge-to-edge,
+         системные панели сами резервируют место; compile против android-35 -->
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
+
+    <application
+        android:label="Задачи"
+        android:icon="@mipmap/icon"
+        android:theme="@style/AppTheme"
+        android:allowBackup="true">
+        <!-- windowSoftInputMode adjustResize: клавиатура сжимает WebView, и
+             страница может прокрутить редактируемый текст в видимую область
+             (в браузере это делает рендерер сам; с adjustUnspecified WebView
+             не ресайзится и поле остаётся под клавиатурой).
+             configChanges (1.17.0): поворот, раскрытие клавиатуры, смена темы
+             системы и локали НЕ пересоздают активити — раньше любой поворот
+             пересоздавал WebView: страница перезагружалась, открытая правка,
+             позиция прокрутки и окно дедлайна терялись. Панели окна при смене
+             темы перекрашивает MainActivity.applyWindowTheme -->
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+                  android:windowSoftInputMode="adjustResize"
+                  android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|locale|layoutDirection">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <receiver android:name=".ReminderReceiver" android:exported="false" />
+        <receiver android:name=".BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <!-- виджет на рабочем столе: закреплённые + задачи на сегодня;
+             APPWIDGET_UPDATE — защищённый системный broadcast (сторонние
+             приложения послать его не могут), exported=true — конвенция -->
+        <receiver android:name=".TaskWidgetProvider" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/task_widget_info" />
+        </receiver>
+    </application>
+</manifest>

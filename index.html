@@ -688,6 +688,122 @@
             margin-bottom: 0 !important;
             overflow: hidden;
         }
+        /* подъём карточки перетаскиванием (1.18.0): поднятая карточка сразу
+           схлопывается на месте — задача «в руке», список закрывает
+           промежуток. Схлопывается ТОЛЬКО поднятый экземпляр (оригинал или
+           клон в панели закреплённых). Высоту на время подъёма фиксирует
+           liftNode — иначе переход max-height стартует с потолка */
+        li.drag-lifted {
+            opacity: 0 !important;
+            max-height: 0 !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            margin-bottom: 0 !important;
+            overflow: hidden;
+        }
+        /* объединение: неподнятый экземпляр исходной складывается на месте —
+           без сдвига вбок (li.removing уводит карточку вправо) */
+        li.merge-fold { transform: none !important; }
+        /* объединение задач перетаскиванием (1.18.0). merge-ring — обводка-
+           индикатор задержки: проявляется, пока поднятая карточка неподвижно
+           держится над кандидатом. Тянется столько же, сколько задержка
+           (1,5с): первая треть невидима — при быстром проведении по списку
+           миганий нет. merge-target — задержка сработала: обводка вспыхивает
+           и «дышит», фон подсвечен, справа плашка «Объединить» (справа —
+           чтобы не оказаться под пальцем).
+           Плашка — fixed-элемент в body НАД призраком (z 3001 > 3000): внутри
+           карточки её накрывал призрак в руке (непрозрачность 0.8) — надпись
+           не читалась */
+        .merge-ring {
+            position: absolute;
+            top: 0;
+            /* 1.18.1: absolute-потомок отсчитывается от padding-box, а цветовая
+               метка карточки — её ЛЕВАЯ рамка 4px (градиент в border-box).
+               −4px с обеих сторон — обводка охватывает карточку от края до края */
+            right: -4px;
+            bottom: 0;
+            left: -4px;
+            border-radius: 6px;
+            box-shadow: inset 0 0 0 2px var(--accent-primary);
+            pointer-events: none;
+            z-index: 12;
+            opacity: 0;
+            animation: mergeRingIn 1.5s linear forwards;
+        }
+        @keyframes mergeRingIn { 0%, 33% { opacity: 0; } 100% { opacity: 0.55; } }
+        li.merge-target { background-color: var(--accent-primary-bg); }
+        li.merge-target .merge-ring {
+            animation: mergeTargetPop 0.25s ease-out forwards, mergeTargetBreath 1.2s ease-in-out 0.25s infinite;
+        }
+        @keyframes mergeTargetPop { from { opacity: 0.55; } to { opacity: 1; } }
+        @keyframes mergeTargetBreath { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+        .merge-badge {
+            position: fixed;
+            transform: translate(6px, -50%);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 14px;
+            background: var(--accent-primary);
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            box-shadow: var(--shadow-modal);
+            pointer-events: none;
+            z-index: 3001;
+            opacity: 0;
+            animation: mergeBadgeIn 0.2s ease-out forwards;
+        }
+        @keyframes mergeBadgeIn { to { opacity: 1; transform: translate(0, -50%); } }
+        /* 1.18.1: БЕЗ transform (в 1.18.0 было scale 0.9). Сжатие превращало
+           призрак в композитный слой, и Chromium (Edge) на тик после подсветки
+           цели считал его попадаемым для курсора вопреки pointer-events: none —
+           драг «нацеливался» на призрак, панель получала dragleave и жест
+           объединения сбрасывался, снова начиналась задержка: бесконечный цикл
+           «обводка → плашка → сброс» при подъёме за ручку (Firefox вёл себя так
+           же). Вместо сжатия призрак сильнее прозрачнеет — подсветка цели
+           читается сквозь него */
+        .drag-ghost.drag-merge {
+            opacity: 0.55;
+            border-color: var(--accent-primary);
+            transition: opacity 0.2s ease-out;
+        }
+        /* кнопка «Отменить объединение» (1.18.0): поверх карточки-приёмника
+           от края до края, текст по центру; сужается к тексту переходом
+           clip-path (3с), затем 2с схлопывается от верха и низа к центру и
+           тает. Клики принимает только видимая часть — clip-path режет
+           и попадание указателя */
+        .merge-undo-bar {
+            position: absolute;
+            top: 0;
+            /* от края до края — включая рамки (цветовая метка слева), как у .merge-ring */
+            right: -4px;
+            bottom: 0;
+            left: -4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 0;
+            border: none;
+            border-radius: 6px;
+            background: var(--accent-primary);
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            z-index: 14;
+            clip-path: inset(0 0 0 0 round 6px);
+            -webkit-tap-highlight-color: transparent;
+            animation: overlayIn 0.2s ease;
+        }
+        .merge-undo-text { display: inline-block; padding: 0 14px; white-space: nowrap; }
+        /* конец окна раньше срока (mergeUndoExpire): класс гасит плашку попутно
+           со схлопыванием; переходы задаёт mergeBarCollapse — инлайновые, т.к.
+           и стартовое сужение к тексту задано инлайном */
+        .merge-undo-bar.merge-undo-out { opacity: 0; }
         li.appearing { animation: slideIn 0.4s ease, highlightNew 1.5s ease; }
         @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes highlightNew { 0%, 25% { background-color: var(--bg-highlight-new); } 100% { background-color: var(--bg-task); } }
@@ -767,16 +883,10 @@
             pointer-events: none;
             z-index: 3000;
         }
-        .drag-ghost.drag-blocked {
-            /* тревожная раскраска — СПЕЦИАЛЬНО (уточнение пользователя 1.13.5:
-               «красная рамка и фон там где нельзя — это было специально,
-               надо сделать там где нет тоже»): красный призрак = бросить
-               здесь нельзя. Красят её ВСЕ запрещённые зоны: панели дедлайнов
-               / закреплённых (dragover панелей) и блок создания новой задачи
-               (input-block dragover, 1.13.4) */
-            background-color: var(--bg-task-overdue);
-            border-color: var(--text-danger);
-        }
+        /* красный призрак запрещённых зон (.drag-ghost.drag-blocked) удалён в
+           1.18.1 по просьбе пользователя — вместе с курсором «Запрещено»:
+           dropEffect над задачами с дедлайном, выполненными, чужими панелями и
+           блоком создания теперь move (курсор обычный), красного нет нигде */
 
 
         @keyframes dropIndicatorFadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -1161,6 +1271,11 @@
         .drag-handle { color: var(--text-faint); cursor: grab; user-select: none; line-height: 1.5; display: inline-flex; align-items: center; height: 24px; -webkit-tap-highlight-color: transparent; }
         /* клавиатурная перестановка: ручка получает фокус по Tab (1.17.0) */
         .drag-handle:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 1px; border-radius: 4px; }
+        /* ручка клона закреплённой задачи С дедлайном (1.18.0): оригинал
+           сортируется по сроку и ручки не показывает (в createTaskElement —
+           display:none, li.sorted-task прячет её), а клон в панели
+           перетаскивается — без иконки это не читалось */
+        #pinnedList li.clone-task .drag-handle { visibility: visible; }
         .modal-overlay {
             display: none;
             position: fixed;
@@ -2634,6 +2749,17 @@ font-size: 14px;
                 </div>
                 <input type="checkbox" id="settingSearchWhileTyping">
             </div>
+            <!-- объединение задач перетаскиванием (1.18.0): настройка поведения,
+                 синхронизируется с облаком как остальные. 1.18.1: группа стояла
+                 ВНУТРИ предыдущей (у той не был закрыт div) — обе вставали в
+                 два столбца -->
+            <div class="settings-group">
+                <div>
+                    <label for="settingMergeByDrag" id="mergeByDragLabel">Объединять задачи перетаскиванием</label>
+                    <div class="settings-hint" id="mergeByDragHint">задержите карточку неподвижно над другой задачей — она подсветится «Объединить»; отпустите — текст добавится к ней новой строкой, исходная уйдёт в корзину</div>
+                </div>
+                <input type="checkbox" id="settingMergeByDrag">
+            </div>
             <!-- подсказка голосового ввода (1.14.2): какие фразы понимает
                  парсер дат/повторов; разворачиваемый блок, виден только
                  в обёртке APK — в браузере микрофона нет -->
@@ -2838,6 +2964,7 @@ font-size: 14px;
         const settingCompletedDays = document.getElementById('settingCompletedDays');
         const settingTrashDays = document.getElementById('settingTrashDays');
         const settingSearchWhileTyping = document.getElementById('settingSearchWhileTyping');
+        const settingMergeByDrag = document.getElementById('settingMergeByDrag');
         const settingTaskFontSize = document.getElementById('settingTaskFontSize');
         const settingTheme = document.getElementById('settingTheme');
         const settingNewTaskOnTop = document.getElementById('settingNewTaskOnTop');
@@ -3029,6 +3156,8 @@ const settingPhoneRemindRepeatsMin = document.getElementById('settingPhoneRemind
         // ручка перетаскивания — svg вместо текста ⋮⋮: глиф шрифта сидит выше
         // центра строки и разъезжается с ⓘ; у svg центры совпадают по построению
         const DRAG_SVG = '<svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="2.8" cy="2.6" r="1.4"/><circle cx="7.2" cy="2.6" r="1.4"/><circle cx="2.8" cy="8" r="1.4"/><circle cx="7.2" cy="8" r="1.4"/><circle cx="2.8" cy="13.4" r="1.4"/><circle cx="7.2" cy="13.4" r="1.4"/></svg>';
+        // объединение задач: иконка плашки «Объединить» (Lucide merge, 14px/2.5)
+        const MERGE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6 4-4 4 4"/><path d="M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"/><path d="m20 22-5-5"/></svg>';
         const SELECT_ALL_SVG = '<svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h2v2H3zM19 3h2v2h-2zM3 19h2v2H3zM19 19h2v2h-2zM7 3h10M7 21h10M3 7v10M21 7v10"/></svg>';
         const COPY_SVG = '<svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
         const PASTE_SVG = '<svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="15" y2="16"/></svg>';
@@ -3095,6 +3224,12 @@ const settingPhoneRemindRepeatsMin = document.getElementById('settingPhoneRemind
                 taskFontSize: 'Размер шрифта в задачах',
                 searchWhileTypingLabel: 'Поиск из окна новой задачи',
                 searchWhileTypingHint: 'Набор текста ищет по списку; выбранная цветная метка фильтрует сразу, повторный клик по ней снимает фильтр',
+                // объединение задач перетаскиванием (1.18.0)
+                mergeByDragLabel: 'Объединять задачи перетаскиванием',
+                mergeByDragHint: 'задержите карточку неподвижно над другой задачей (около полутора секунд) — она подсветится «Объединить»; отпустите — текст добавится к ней новой строкой, исходная уйдёт в корзину',
+                mergeAction: 'Объединить',
+                mergeUndo: 'Отменить объединение',
+                mergeTooLong: 'Объединённая задача длиннее лимита',
                 newTasks: 'Новые задачи без дедлайна', newTaskBottom: 'в конец', newTaskTop: 'в начало',
                 backup: 'Резервное копирование', exportBtn: 'Экспорт', importBtn: 'Импорт',
                 deleteAll: 'Удалить все данные', deleteAllHint: 'Задачи, корзина и настройки будут стёрты',
@@ -3129,7 +3264,6 @@ const settingPhoneRemindRepeatsMin = document.getElementById('settingPhoneRemind
                 calToday: 'К текущей неделе', calReset: 'Сбросить', toTop: 'Наверх', toBottom: 'Вниз',
             calWeekEarlier: 'Неделей раньше', calWeekLater: 'Неделей позже',
         calMonthEarlier: 'Месяц раньше', calMonthLater: 'Месяц позже',
-            moveTask: 'Переместить задачу (стрелки вверх и вниз)',
             fieldDay: 'День', fieldMonth: 'Месяц', fieldYear: 'Год', fieldHour: 'Час', fieldMinute: 'Минута',
                 weekdaysShort: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
                 blockNavLabel: 'Полоска чипов', blockNavHint: 'быстрые переходы между блоками задач',
@@ -3251,6 +3385,12 @@ hideFarTasksHint: 'Задачи с дедлайном дальше указан�
                 taskFontSize: 'Task font size',
                 searchWhileTypingLabel: 'Search from the new-task box',
                 searchWhileTypingHint: 'Typing searches the list; a picked color label filters at once, clicking it again clears the filter',
+                // merge tasks by dragging (1.18.0)
+                mergeByDragLabel: 'Merge tasks by dragging',
+                mergeByDragHint: 'hold a card still over another task for about a second and a half until it lights up “Merge”, then release: the text is appended on a new line and the dragged task goes to the trash',
+                mergeAction: 'Merge',
+                mergeUndo: 'Undo merge',
+                mergeTooLong: 'The merged task is longer than the limit',
                 newTasks: 'New tasks without deadline', newTaskBottom: 'at the end', newTaskTop: 'at the top',
                 backup: 'Backup', exportBtn: 'Export', importBtn: 'Import',
                 deleteAll: 'Delete all data', deleteAllHint: 'Tasks, trash and settings will be erased',
@@ -3285,7 +3425,6 @@ hideFarTasksHint: 'Задачи с дедлайном дальше указан�
                 calToday: 'Back to current week', calReset: 'Reset', toTop: 'Top', toBottom: 'Bottom',
             calWeekEarlier: 'Week earlier', calWeekLater: 'Week later',
         calMonthEarlier: 'Month earlier', calMonthLater: 'Month later',
-            moveTask: 'Move task (arrow up and down)',
             fieldDay: 'Day', fieldMonth: 'Month', fieldYear: 'Year', fieldHour: 'Hour', fieldMinute: 'Minute',
                 weekdaysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
                 blockNavLabel: 'Chip strip', blockNavHint: 'quick navigation between task blocks',
@@ -3399,6 +3538,9 @@ hideFarTasksHint: 'Tasks with deadlines further than the set number of days are 
             trashRetentionDays: 30,
             newTaskOnTop: false,
             searchWhileTyping: true,
+            // объединение задач перетаскиванием (1.18.0): поднятая карточка,
+            // задержанная неподвижно над другой, добавляет ей свой текст
+            mergeByDrag: true,
             language: (navigator.language || 'ru').startsWith('ru') ? 'ru' : 'en',
             deadlineAlertMinutes: 10,
 taskFontSize: 14,
@@ -3582,6 +3724,39 @@ theme: 'system',
             li.style.maxHeight = li.offsetHeight + 'px';
             void li.offsetHeight;
             li.style.transition = '';
+        }
+
+        // подъём карточки перетаскиванием (1.18.0): поднятая карточка сразу
+        // схлопывается на месте (li.drag-lifted) — задача «в руке», список
+        // закрывает промежуток. Высоту фиксируем как для removing, иначе
+        // переход max-height стартует с потолка. Схлопывается ТОЛЬКО поднятый
+        // экземпляр: у закреплённой задачи второй (клон или оригинал) стоит на
+        // месте — переставляем закреплённую в панели, оригинал в списке
+        // дедлайна пропадать не должен. unliftNode возвращает карточку тем же
+        // переходом (конец драга без объединения); фиксация высоты снимается
+        // после возврата — иначе карточка не сможет расти
+        let liftedNode = null;
+        function liftNode(li) {
+            unliftNode(true);
+            if (!li || !li.isConnected) return;
+            // внизу страницы схлопывание укорачивает документ — браузер клампит
+            // scrollY и список прыгает под пальцем; резервируем место распоркой
+            ensureScrollRoom(window.scrollY + li.offsetHeight);
+            pinRemovingHeight(li);
+            li.classList.add('drag-lifted');
+            liftedNode = li;
+        }
+        // instant — без анимации возврата (узел снимается объединением либо
+        // уже заменён пересборкой)
+        function unliftNode(instant) {
+            const li = liftedNode;
+            liftedNode = null;
+            if (!li) return;
+            if (!li.isConnected || li.classList.contains('removing')) return;
+            li.classList.remove('drag-lifted');
+            clearTimeout(li._unliftTimer);
+            if (instant) { li.style.maxHeight = ''; return; }
+            li._unliftTimer = setTimeout(() => { li.style.maxHeight = ''; }, 460);
         }
 
         // выбранный день опустел: последнюю его карточку удалили/завершили —
@@ -4847,11 +5022,6 @@ theme: 'system',
                 const dl = li.querySelector('.deadline-btn');
                 if (dl) setIconLabel(dl, t('setDeadline'));
             });
-            // ручка перетаскивания — фокусируемая кнопка (1.17.0): её подпись
-            // для скринридера переводится вместе с остальными
-            document.querySelectorAll('#tasksBlocks .drag-handle').forEach(handle => {
-                if (handle.hasAttribute('aria-label')) handle.setAttribute('aria-label', t('moveTask'));
-            });
             const sortLabels = { created: t('sortCreated'), completed: t('sortCompleted'), took: t('sortTook'), left: t('sortLeft') };
             document.querySelectorAll('#completedSortRow .sort-btn').forEach(btn => {
                 const label = btn.querySelector('.sort-label');
@@ -4975,6 +5145,8 @@ theme: 'system',
             document.getElementById('hideFarTasksHint').textContent = t('hideFarTasksHint');
             document.getElementById('searchWhileTypingLabel').textContent = t('searchWhileTypingLabel');
             document.getElementById('searchWhileTypingHint').textContent = t('searchWhileTypingHint');
+            document.getElementById('mergeByDragLabel').textContent = t('mergeByDragLabel');
+            document.getElementById('mergeByDragHint').textContent = t('mergeByDragHint');
             document.getElementById('voiceHelpTitle').textContent = t('voiceHelpTitle');
             renderVoiceHelp();
             document.getElementById('newTasksLabel').textContent = t('newTasks');
@@ -5113,6 +5285,9 @@ theme: 'system',
                         appSettings.widgetFontSize = 13;
                     }
                     appSettings.widgetTodayFirst = appSettings.widgetTodayFirst === true;
+                    // объединение перетаскиванием (1.18.0): включено, пока явно не выключено —
+                    // у существующих хранилищ ключа ещё нет
+                    appSettings.mergeByDrag = appSettings.mergeByDrag !== false;
                 }
                 // пресеты дедлайна: старым настройкам засеваем набор по умолчанию,
                 // от пришедших оставляем только корректные записи
@@ -5184,6 +5359,7 @@ theme: 'system',
             updateCollapseSettingUI();
             settingTheme.value = appSettings.theme || 'system';
             settingSearchWhileTyping.checked = !!appSettings.searchWhileTyping;
+            settingMergeByDrag.checked = appSettings.mergeByDrag !== false;
             settingNewTaskOnTop.checked = appSettings.newTaskOnTop;
             settingLanguage.value = appSettings.language || 'ru';
         settingDeadlineAlert.value = appSettings.deadlineAlertMinutes || 0;
@@ -5828,6 +6004,12 @@ theme: 'system',
             appSettings.searchWhileTyping = this.checked;
             saveSettings();
             applyTypingSearch();
+        });
+        // объединение задач перетаскиванием (1.18.0): меняется только жест,
+        // ничего пересчитывать не нужно
+        settingMergeByDrag.addEventListener('change', function() {
+            appSettings.mergeByDrag = this.checked === true;
+            saveSettings();
         });
         // подсказка голосового ввода: сворачиваемый блок фраз парсера
         document.getElementById('voiceHelpToggle').addEventListener('click', function() {
@@ -7327,7 +7509,9 @@ theme: 'system',
             [pinnedList, deadlineList, taskList].forEach(ul => {
             ul.addEventListener('click', function(e) {
                 const li = e.target.closest('li');
-                if (!li || li.classList.contains('pending-move') || li.querySelector('.task-text-editing')) return;
+                // открыто окно отмены объединения (1.18.0): карточка заперта —
+                // клики вне кнопки (по открывшимся краям) ничего не делают
+                if (!li || li.classList.contains('pending-move') || li.querySelector('.task-text-editing, .merge-undo-bar')) return;
                 // сразу после возврата карточки свайпом клик игнорируем
                 if (Date.now() - (li._swipedAt || 0) < 400) return;
                 // клик по дате создания — карточка с деталями (повторный закрывает)
@@ -7418,9 +7602,10 @@ theme: 'system',
                 // призрака рисуется системная картинка перетаскивания, задача
                 // «двоится». Оставляем системную, оригинал гасим классом .dragging
                 if (isTouchDevice) {
-                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.effectAllowed = 'copyMove';   // 1.18.1: copy — курсор «+» на подсвеченной цели объединения
                     e.dataTransfer.setData('text/plain', '');
                     li.classList.add('dragging');
+                    liftNode(li);
                     return;
                 }
 
@@ -7431,7 +7616,7 @@ theme: 'system',
                 dragGhost = li.cloneNode(true);
                 const ghostPicker = dragGhost.querySelector('.task-color-picker');
                 if (ghostPicker) ghostPicker.remove();
-                dragGhost.classList.remove('draggable-task', 'dragging', 'label-hover', 'appearing', 'drag-blocked');
+                dragGhost.classList.remove('draggable-task', 'dragging', 'label-hover', 'appearing');
                 dragGhost.classList.add('drag-ghost');
                 dragGhost.style.width = rect.width + 'px';
                 dragGhost.style.left = (e.clientX - dragGhostOffsetX) + 'px';
@@ -7444,9 +7629,10 @@ theme: 'system',
                 empty.height = 1;
                 e.dataTransfer.setDragImage(empty, 0, 0);
 
-                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.effectAllowed = 'copyMove';   // 1.18.1: copy — курсор «+» на подсвеченной цели объединения
                 e.dataTransfer.setData('text/plain', '');
                 li.classList.add('dragging');
+                liftNode(li);
             });
 
             document.addEventListener('dragover', function(e) {
@@ -7482,11 +7668,12 @@ theme: 'system',
 
 
             function setBlockedHighlight(blocked) {
-                // краснеет призрак активного перетаскивания: обычного или клона
-                const g = draggedPinnedClone ? pinnedDragGhost : dragGhost;
-                if (g) {
-                    g.classList.toggle('drag-blocked', blocked);
-                }
+                // 1.18.1: красный призрак запрещённых зон УБРАН по просьбе
+                // пользователя («давай вообще уберем красную обводку, и курсор
+                // Запрещено» — свернуло решение 1.13.5). Пустышка оставлена,
+                // чтобы не переписывать все точки вызова. «Нельзя» теперь только
+                // поведением: бросок в этих зонах ничего не делает (индикатор
+                // перестановки там не ставится), без визуального запрета
             }
 
             function updateDropIndicator(targetLi, position) {
@@ -7547,11 +7734,11 @@ theme: 'system',
             panelTasks.addEventListener('dragover', function(e) {
                 e.preventDefault();
                 // перетаскивание клона в блоке закреплённых: вне своей панели
-                // зона запрещена — красный призрак и запретный курсор, как у
-                // перетаскивания обычных задач над блоком дедлайнов
+                // бросок ничего не делает (перестановки там нет). С 1.18.1 — без
+                // красного призрака и запретного курсора (просьба пользователя)
                 if (!draggedElement && draggedPinnedClone) {
                     if (panelTasks !== pinnedPanel) {
-                        e.dataTransfer.dropEffect = 'none';
+                        e.dataTransfer.dropEffect = 'move';
                         setBlockedHighlight(true);
                         updateDropIndicator(null, null);
                     } else {
@@ -7607,7 +7794,7 @@ theme: 'system',
                 // теперь обычные участники списка «без дедлайна» — их можно
                 // обкатывать при переносе и принимать бросок
                 if (blockedLi && blockedLi !== draggedElement && (blockedLi.classList.contains('sorted-task') || blockedLi.classList.contains('completed'))) {
-                    e.dataTransfer.dropEffect = 'none';
+                    e.dataTransfer.dropEffect = 'move';
                     setBlockedHighlight(true);
                     updateDropIndicator(null, null);
                     return;
@@ -7615,7 +7802,7 @@ theme: 'system',
 
                 setBlockedHighlight(false);
                 const result = findTargetTask(e.clientY);
-                if (!result) { e.dataTransfer.dropEffect = 'none'; setBlockedHighlight(true); updateDropIndicator(null, null); return; }
+                if (!result) { e.dataTransfer.dropEffect = 'move'; setBlockedHighlight(true); updateDropIndicator(null, null); return; }
                 e.dataTransfer.dropEffect = 'move';
                 const { li: dropTarget, pastEnd } = result;
                 if (pastEnd) {
@@ -7630,9 +7817,19 @@ theme: 'system',
 
             panelTasks.addEventListener('dragleave', function(e) {
                 if (e.relatedTarget && (panelTasks.contains(e.relatedTarget) || e.relatedTarget === panelTasks)) return;
+                // 1.18.1: об уходе судим ГЕОМЕТРИЕЙ, а не целью события. Chromium
+                // (Edge) и Firefox на тик после подсветки цели объединения
+                // нацеливали драг на ПРИЗРАК в руке: dragenter>призрак и
+                // dragleave>панель с relatedTarget = призрак, хотя курсор не
+                // двигался. Здесь жест сбрасывался, задержка начиналась заново —
+                // бесконечный цикл «обводка → плашка → сброс» при подъёме за
+                // ручку. Точка всё ещё над панелью — это не уход
+                const still = pointUnderPointer(e.clientX, e.clientY);
+                if (still && panelTasks.contains(still)) return;
                 setBlockedHighlight(false);
                 updateDropIndicator(null, null);
                 stopAutoScroll();
+                mergeReset();
             });
 
             panelTasks.addEventListener('drop', function(e) {
@@ -7689,17 +7886,17 @@ theme: 'system',
             });
             });
 
-            // блок создания новой задачи: бросать сюда нельзя, и курсор НЕ
-            // должен выглядеть как «можно бросить». У наших драгов есть
-            // text/plain — над текстовым полем Chromium нативно показывал
-            // разрешённый текст-дроп, хотя бросок ничего не делает
-            // (1.13.4). Только для ВНУТРЕННИХ драгов: перенос чужого текста
-            // в поле снаружи не блокируем
+            // блок создания новой задачи: бросок внутренней карточки ничего не
+            // делает и НЕ вставляет её текст в поле (preventDefault в dragover и
+            // drop — иначе Chromium нативно вставил бы text/plain, 1.13.4).
+            // С 1.18.1 запретного курсора здесь нет, как и во всех прочих зонах
+            // (просьба пользователя). Только для ВНУТРЕННИХ драгов: перенос
+            // чужого текста в поле снаружи не блокируем
             const inputBlock = document.querySelector('.input-container');
             inputBlock.addEventListener('dragover', function(e) {
                 if (!draggedElement && !draggedPinnedClone) return;
                 e.preventDefault();
-                e.dataTransfer.dropEffect = 'none';
+                e.dataTransfer.dropEffect = 'move';
                 setBlockedHighlight(true);
             });
             inputBlock.addEventListener('dragleave', function(e) {
@@ -7723,6 +7920,8 @@ theme: 'system',
                     draggedElement = null;
                 }
                 updateDropIndicator(null, null);
+                unliftNode();
+                mergeReset();
             }
             // делегированный dragend (живёт на списке) и прямой на источнике
             // — оба идемпотентны. Прямой нужен, если источник пересобрали
@@ -7730,37 +7929,9 @@ theme: 'system',
             // к списку — призрак завис бы до обновления страницы (тот же
             // механизм, что у закреплённых, 1.13.3)
             taskList.addEventListener('dragend', endMainDrag);
-            // перестановка с клавиатуры (1.17.0): ручка перетаскивания —
-            // фокусируемая кнопка, ↑/↓ двигают задачу в ручном порядке
-            // «без дедлайна» (то же, что перетаскивание мышью/пальцем).
-            // В режиме поиска порядок не меняется — как у обычного драга
-            taskList.addEventListener('keydown', function(e) {
-                if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-                const handle = e.target.closest('.drag-handle');
-                if (!handle) return;
-                const li = handle.closest('li');
-                if (!li || !li.classList.contains('draggable-task') || taskList.classList.contains('search-active')) return;
-                const wasFocused = document.activeElement === handle;
-                const hidden = x => x.classList.contains('search-hidden');
-                if (e.key === 'ArrowUp') {
-                    let prev = li.previousElementSibling;
-                    while (prev && hidden(prev)) prev = prev.previousElementSibling;
-                    if (!prev) return;
-                    taskList.insertBefore(li, prev);
-                } else {
-                    let next = li.nextElementSibling;
-                    while (next && hidden(next)) next = next.nextElementSibling;
-                    if (!next) return;
-                    taskList.insertBefore(li, next.nextElementSibling);
-                }
-                e.preventDefault();
-                rebuildNoDeadlineOrder();
-                saveTasks();
-                // перестановка переносит узел, и Chromium при этом роняет фокус
-                // с ручки — вернули бы её, иначе второе нажатие стрелки некому
-                // обрабатывать (переставлять пришлось бы заново через Tab)
-                if (wasFocused) handle.focus({ preventScroll: true });
-            });
+            // клавиатурная перестановка (1.17.0: фокус на ручке, ↑/↓ двигали
+            // задачу) удалена в 1.18.1 вместе с фокусируемостью ручки — по
+            // просьбе пользователя («ни разу этим не пользовался»)
 
             // перетаскивание прикреплённых ВНУТРИ блока закреплённых: меняется
             // только порядок закреплённых (appSettings.pinnedOrder), оригиналы
@@ -7784,6 +7955,8 @@ theme: 'system',
                     draggedPinnedClone = null;
                 }
                 updateDropIndicator(null, null);
+                unliftNode();
+                mergeReset();
             }
 
             pinnedList.addEventListener('dragstart', function(e) {
@@ -7795,16 +7968,17 @@ theme: 'system',
                 // dragend на самом узле срабатывает даже если узел оторван от DOM
                 li.addEventListener('dragend', endPinnedDrag, { once: true });
                 if (isTouchDevice) {
-                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.effectAllowed = 'copyMove';   // 1.18.1: copy — курсор «+» на подсвеченной цели объединения
                     e.dataTransfer.setData('text/plain', '');
                     li.classList.add('dragging');
+                    liftNode(li);
                     return;
                 }
                 const rect = li.getBoundingClientRect();
                 pinnedDragOffsets.x = e.clientX - rect.left;
                 pinnedDragOffsets.y = e.clientY - rect.top;
                 pinnedDragGhost = li.cloneNode(true);
-                pinnedDragGhost.classList.remove('clone-task', 'dragging', 'label-hover', 'drag-blocked');
+                pinnedDragGhost.classList.remove('clone-task', 'dragging', 'label-hover');
                 pinnedDragGhost.classList.add('drag-ghost');
                 pinnedDragGhost.style.width = rect.width + 'px';
                 pinnedDragGhost.style.left = (e.clientX - pinnedDragOffsets.x) + 'px';
@@ -7814,9 +7988,10 @@ theme: 'system',
                 empty.width = 1;
                 empty.height = 1;
                 e.dataTransfer.setDragImage(empty, 0, 0);
-                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.effectAllowed = 'copyMove';   // 1.18.1: copy — курсор «+» на подсвеченной цели объединения
                 e.dataTransfer.setData('text/plain', '');
                 li.classList.add('dragging');
+                liftNode(li);
             });
 
             pinnedList.addEventListener('dragover', function(e) {
@@ -7862,6 +8037,217 @@ theme: 'system',
             pinnedList.addEventListener('dragend', function() {
                 endPinnedDrag();
             });
+
+            // ==================================================================
+            //  ОБЪЕДИНЕНИЕ ЗАДАЧ ПЕРЕТАСКИВАНИЕМ (1.18.0)
+            //  Наведение поднятой карточки на другую — всегда перестановка
+            //  (позиция считается по вертикали), поэтому объединение отделено
+            //  ЗАДЕРЖКОЙ: поднятую карточку нужно держать над кандидатом
+            //  НЕПОДВИЖНО (круг MERGE_STILL_PX) дольше MERGE_DWELL_MS. Сдвиг за
+            //  пределы круга — даже медленный — начинает задержку заново («веду,
+            //  но не держу»), уход с карточки отменяет её. Пока задержка не
+            //  сработала, драг ведёт себя как прежде: панельные обработчики не
+            //  тронуты, всё живёт в слушателях на document — capture (жест) и
+            //  bubble (снятие индикатора перестановки уже ПОСЛЕ панельных
+            //  обработчиков). Сработавшая задержка + drop = объединение
+            //  (mergeTasksDrop). Настройка выключена — код спит
+            // ==================================================================
+            const MERGE_DWELL_MS = 1500;   // было 0,6с — увеличено по просьбе пользователя
+            const MERGE_STILL_PX = 10;
+            // шаг задержки — чистая функция (юнит-тесты: _unit_merge.js).
+            // state — якорь задержки {key, x, y, since} | null; key — карточка-
+            // кандидат. Результат: 'none' — кандидата нет; 'wait' — задержка
+            // идёт либо началась заново (вернулся новый state); 'armed' — карточку
+            // держали неподвижно дольше MERGE_DWELL_MS
+            function mergeDwellStep(state, key, x, y, now) {
+                if (!key) return { state: null, result: 'none' };
+                if (!state || state.key !== key ||
+                    Math.abs(x - state.x) > MERGE_STILL_PX || Math.abs(y - state.y) > MERGE_STILL_PX) {
+                    return { state: { key, x, y, since: now }, result: 'wait' };
+                }
+                return { state, result: now - state.since >= MERGE_DWELL_MS ? 'armed' : 'wait' };
+            }
+
+            let mergeDwell = null;       // якорь текущей задержки
+            let mergeDwellTimer = null;
+            let mergeCandLi = null;      // карточка с обводкой-индикатором
+            let mergeArmedLi = null;     // подсвеченная цель — drop объединит
+            let mergeBadgeEl = null;     // плашка «Объединить» (элемент в body)
+
+            function mergeDragActive() { return !!(draggedElement || draggedPinnedClone); }
+            // элемент под указателем — БЕЗ призрака в руке и плашки: браузер
+            // может на тик сообщить их «попадаемыми» (см. .drag-ghost.drag-merge),
+            // а жест обязан судить по карточке под курсором. elementsFromPoint
+            // даёт весь стек — берём первый элемент вне призрака
+            function pointUnderPointer(x, y) {
+                const stack = document.elementsFromPoint(x, y);
+                for (let i = 0; i < stack.length; i++) {
+                    const cl = stack[i].classList;
+                    if (cl && (cl.contains('drag-ghost') || cl.contains('merge-badge'))) continue;
+                    return stack[i];
+                }
+                return null;
+            }
+            function mergeLiUnder(x, y) {
+                const under = pointUnderPointer(x, y);
+                return under ? under.closest('#tasksBlocks li') : null;
+            }
+            // карточка под указателем — цель объединения: активная карточка
+            // блоков задач (оригинал или клон закреплённых), не поднятая и не
+            // её второй экземпляр, без правки/отсчёта/полёта/открытой палитры,
+            // и объединённый текст укладывается в лимит длины
+            function mergeCandidateAt(x, y) {
+                if (!appSettings.mergeByDrag || !mergeDragActive()) return null;
+                const src = draggedElement || draggedPinnedClone;
+                const li = mergeLiUnder(x, y);
+                if (!li || !li.dataset.id || li.dataset.id === src.dataset.id) return null;
+                if (li.classList.contains('completed') || li.classList.contains('pending-move') ||
+                    li.classList.contains('removing') || li.classList.contains('clone-collapse') ||
+                    li.classList.contains('merge-undo-on')) return null;
+                // плашка на выходе (merge-undo-out — схлопывается ≤0,42с) карточку
+                // уже не запирает: иначе после отмены или нового подъёма приёмник
+                // на это время не кандидат, а на таче события наведения приходят
+                // только при движении — задержка не начиналась бы, пока палец
+                // не шевельнётся
+                if (li.querySelector('.task-text-editing, .merge-undo-bar:not(.merge-undo-out), .task-color-picker')) return null;
+                const orig = resolveTaskLi(li);
+                if (!orig.isConnected) return null;
+                const tx = mergeTextsOf(src, orig);
+                if (!tx.srcText.trim() || !tx.dstText.trim()) return null;
+                return mergeTexts(tx.dstText, tx.srcText).length > getMaxTaskLength() ? null : li;
+            }
+            function mergeRingClear() {
+                if (mergeCandLi) {
+                    const ring = mergeCandLi.querySelector('.merge-ring');
+                    if (ring) ring.remove();
+                    mergeCandLi = null;
+                }
+                clearTimeout(mergeDwellTimer);
+                mergeDwellTimer = null;
+                mergeDwell = null;
+            }
+            // призрак «втягивается»: сжимается, подсвечивается акцентной рамкой
+            function setDragMergeLook(on) {
+                const g = draggedPinnedClone ? pinnedDragGhost : dragGhost;
+                if (g) g.classList.toggle('drag-merge', on);
+            }
+            function mergeArm(li) {
+                if (mergeArmedLi === li) return;
+                mergeArmedLi = li;
+                li.classList.add('merge-target');
+                const badge = document.createElement('span');
+                badge.className = 'merge-badge';
+                badge.innerHTML = MERGE_SVG;
+                const label = document.createElement('span');
+                label.textContent = t('mergeAction');
+                badge.appendChild(label);
+                // плашка живёт в body, НАД призраком (z 3001 > 3000): внутри
+                // карточки её накрывал призрак в руке (непрозрачность 0.8) —
+                // надпись не читалась
+                document.body.appendChild(badge);
+                mergeBadgeEl = badge;
+                mergeBadgePlace();
+                // задержка сработала по ТАЙМЕРУ — событий dragover за ней нет,
+                // пока указатель не сдвинется: индикатор перестановки снимаем
+                // здесь, иначе он висел бы рядом с подсветкой
+                updateDropIndicator(null, null);
+                setBlockedHighlight(false);
+                setDragMergeLook(true);
+            }
+            // плашка прижата к правому краю цели и следует за ней (автоскролл
+            // списка под неподвижным указателем двигает карточки)
+            function mergeBadgePlace() {
+                if (!mergeBadgeEl || !mergeArmedLi) return;
+                const r = mergeArmedLi.getBoundingClientRect();
+                mergeBadgeEl.style.left = (r.right - mergeBadgeEl.offsetWidth - 10) + 'px';
+                mergeBadgeEl.style.top = (r.top + r.height / 2) + 'px';
+            }
+            function mergeDisarm() {
+                if (!mergeArmedLi) return;
+                mergeArmedLi.classList.remove('merge-target');
+                if (mergeBadgeEl) { mergeBadgeEl.remove(); mergeBadgeEl = null; }
+                mergeArmedLi = null;
+                setDragMergeLook(false);
+            }
+            function mergeReset() { mergeDisarm(); mergeRingClear(); }
+            function mergeDwellFire() {
+                // таймер, а не события: стоящий на месте палец событий не шлёт
+                mergeDwellTimer = null;
+                if (!mergeDwell || !mergeCandLi || !mergeCandLi.isConnected) return;
+                const r = mergeDwellStep(mergeDwell, mergeDwell.key, mergeDwell.x, mergeDwell.y, Date.now());
+                if (r.result === 'armed') mergeArm(mergeCandLi);
+            }
+
+            // жест: capture — раньше панельных обработчиков
+            document.addEventListener('dragover', function(e) {
+                if (!mergeDragActive()) { if (mergeCandLi || mergeArmedLi) mergeReset(); return; }
+                if (!appSettings.mergeByDrag) return;
+                // подсвеченная цель держится, пока указатель над ней же; ушли —
+                // подсветка гаснет, дальше список ведёт себя как обычно
+                if (mergeArmedLi && mergeLiUnder(e.clientX, e.clientY) !== mergeArmedLi) mergeDisarm();
+                const cand = mergeCandidateAt(e.clientX, e.clientY);
+                if (!cand) { if (mergeCandLi) mergeRingClear(); return; }
+                if (cand !== mergeCandLi) {
+                    mergeRingClear();
+                    mergeCandLi = cand;
+                    const ring = document.createElement('div');
+                    ring.className = 'merge-ring';
+                    cand.appendChild(ring);
+                }
+                const step = mergeDwellStep(mergeDwell, cand.dataset.id, e.clientX, e.clientY, Date.now());
+                if (step.state !== mergeDwell) {
+                    mergeDwell = step.state;
+                    clearTimeout(mergeDwellTimer);
+                    mergeDwellTimer = setTimeout(mergeDwellFire, MERGE_DWELL_MS + 30);
+                }
+                if (step.result === 'armed') mergeArm(cand);
+                if (mergeArmedLi) mergeBadgePlace();
+            }, true);
+
+            // сработавшая задержка — поверх панельной логики: линия-вставка
+            // перестановки снята, курсор «+» (dropEffect copy — на настольных
+            // это курсор со знаком «плюс»; требует effectAllowed copyMove, он
+            // ставится в dragstart). На таче курсора нет — эффект лишь
+            // разрешает бросок
+            document.addEventListener('dragover', function(e) {
+                if (!mergeArmedLi) return;
+                updateDropIndicator(null, null);
+                setBlockedHighlight(false);
+                e.dataTransfer.dropEffect = 'copy';
+            });
+
+            // отпускание по подсвеченной карточке — объединение; панельные drop
+            // (перестановка) не выполняются
+            document.addEventListener('drop', function(e) {
+                if (!mergeArmedLi) return;
+                const target = mergeArmedLi;
+                const source = draggedElement || draggedPinnedClone;
+                // под неподвижный указатель автоскроллом могла подъехать другая
+                // карточка — отпускание обязано быть по подсвеченной
+                if (!source || mergeLiUnder(e.clientX, e.clientY) !== target) { mergeReset(); return; }
+                // запись объединения — ДО разбора драга: по свежим данным текст
+                // может не уложиться в лимит (карточка в момент подсветки была
+                // короче) — тогда это обычное отпускание с перестановкой
+                const record = mergePrepare(source, target);
+                if (!record) { mergeReset(); return; }
+                e.preventDefault();
+                e.stopPropagation();
+                mergeDisarm();
+                mergeRingClear();
+                stopAutoScroll();
+                // поднятый узел снимается вместе с задачей — возврат карточки
+                // (unliftNode в endMainDrag/endPinnedDrag) ему не нужен
+                liftedNode = null;
+                if (draggedPinnedClone) endPinnedDrag(); else endMainDrag();
+                mergeTasksDrop(source, record);
+            }, true);
+
+            // новый подъём любой карточки: прежнее объединение окончательное
+            document.addEventListener('dragstart', function() { mergeUndoExpire(); mergeReset(); }, true);
+            // указатель ушёл с окна — событий дальше нет, задержку гасим
+            document.addEventListener('dragleave', function(e) { if (!e.relatedTarget) mergeReset(); });
+            // автоскролл под неподвижным указателем — плашка следует за целью
+            document.addEventListener('scroll', function() { if (mergeArmedLi) mergeBadgePlace(); }, true);
 
             completedList.addEventListener('click', function(e) {
                 const li = e.target.closest('li');
@@ -8055,6 +8441,314 @@ theme: 'system',
                     checkDeadlineAlerts();
                 });
             });
+        }
+
+        // ====================================================================
+        //  Объединение задач перетаскиванием (1.18.0): выполнение и отмена
+        //  Объединение = правка приёмника (текст исходной — новой строкой,
+        //  свежая editedAt) + самое обычное удаление исходной (корзина, камень
+        //  в облаке): для синхронизации это две штатные операции. Отмена —
+        //  обратные записи, и ОБЕ задачи получают свежие editedAt:
+        //  syncApplyRemote считает документ задачи старше её могильного камня
+        //  «устаревшим» и стирает из облака — возвращённая со старыми метками
+        //  задача погибла бы на других устройствах
+        // ====================================================================
+        function mergeTexts(targetText, sourceText) {
+            return targetText + '\n' + sourceText;
+        }
+
+        // данные задачи для объединения — из ХРАНИЛИЩА, если запись есть:
+        // syncApplyRemote обновляет запись в myTasks сразу, а пересборку DOM
+        // откладывает — на время любого перетаскивания всегда (domRebuildBlocked).
+        // Карточка в этот момент несёт текст ДО чужой правки: объединение по
+        // карточке теряло правку, пришедшую с другого устройства во время драга
+        // (стенд 1.18.0: правка исходной на B → объединение на A вставило
+        // прежний текст). Записи нет — данные карточки
+        function mergeDataOf(li) {
+            const entry = freshTaskEntry(li.dataset.id);
+            return entry && typeof entry.text === 'string' ? entry : getTaskDataFromElement(li);
+        }
+        function mergeTextsOf(srcLi, dstOrig) {
+            return { srcText: mergeDataOf(srcLi).text || '', dstText: mergeDataOf(dstOrig).text || '' };
+        }
+
+        // новый текст задачи (оригинал в DOM) + метка правки — как в saveEdit
+        function setTaskText(li, text, editedAt) {
+            const span = li.querySelector('.task-text');
+            if (span) span.textContent = text;
+            const dateEl = li.querySelector('.task-date');
+            if (dateEl) {
+                dateEl.dataset.editedAt = editedAt;
+                updateDateDisplay(dateEl);
+            }
+        }
+
+        // оригинал активной задачи по id (без клонов закреплённых)
+        function taskById(id) {
+            if (!id) return null;
+            const sel = 'li[data-id="' + CSS.escape(id) + '"]:not(.clone-task)';
+            return deadlineList.querySelector(sel) || taskList.querySelector(sel);
+        }
+
+        // запись последнего объединения — окно отмены
+        let mergeUndo = null;
+        // окно отмены — две фазы (уточнение пользователя в 1.18.2: «вначале 3
+        // секунды сужается от боков (как сейчас), а потом сразу начинает
+        // сужаться от верха и низа к центру за оставшиеся 2 секунды, в конце
+        // окончательно схлопываясь»): 3с сужение к тексту, затем 2с схлопывание
+        const MERGE_UNDO_MS = 5000;
+        const MERGE_UNDO_SHRINK_MS = 3000;
+        const MERGE_UNDO_FOLD_MS = MERGE_UNDO_MS - MERGE_UNDO_SHRINK_MS;   // 2с
+        const MERGE_UNDO_FADE_MS = 350;      // таяние в конце схлопывания
+
+        // drop по подсвеченной карточке. Приёмник получает текст сразу; исходная
+        // снимается штатным animateRemove — он обрабатывает ОБА экземпляра
+        // (поднятый уже схлопнут, неподнятый складывается на месте), и removing
+        // на время полёта блокирует пересборку, как при обычном удалении.
+        // Сохранение — по прилёту, одним блоком (mergeCommit)
+        // запись объединения по свежим данным (mergeTextsOf) или null —
+        // объединять нельзя: даёт drop-слушатель ДО разбора драга
+        function mergePrepare(sourceLi, targetLi) {
+            const src = resolveTaskLi(sourceLi);
+            const dst = resolveTaskLi(targetLi);
+            if (!src.isConnected || !dst.isConnected || src === dst ||
+                !src.dataset.id || !dst.dataset.id) return null;
+            const tx = mergeTextsOf(src, dst);
+            if (!tx.srcText.trim() || !tx.dstText.trim()) return null;
+            const newText = mergeTexts(tx.dstText, tx.srcText);
+            if (newText.length > getMaxTaskLength()) return null;
+            // всё для отмены — до любых изменений: соседка снизу (место исходной
+            // в ручном порядке) и её место среди закреплённых
+            let next = src.nextElementSibling;
+            while (next && next.tagName !== 'LI') next = next.nextElementSibling;
+            return {
+                src: mergeDataOf(src),
+                nextId: next ? (next.dataset.id || null) : null,
+                pinnedIdx: (Array.isArray(appSettings.pinnedOrder) ? appSettings.pinnedOrder : []).indexOf(src.dataset.id),
+                targetId: dst.dataset.id,
+                targetOldText: tx.dstText,
+                newText: newText
+            };
+        }
+
+        function mergeTasksDrop(sourceLi, record) {
+            // запись проверена в mergePrepare тем же тиком — отказов здесь нет
+            const src = resolveTaskLi(sourceLi);
+            const dst = taskById(record.targetId);
+            [src, ...getTaskInstances(src)].forEach(x => x.classList.add('merge-fold'));
+            setTaskText(dst, record.newText, new Date().toISOString());
+            syncPinnedClones();       // клон приёмника — уже с новым текстом
+            updateCollapseState();
+            animateRemove(src, () => mergeCommit(record));
+        }
+
+        // сохранение объединения — одним блоком, по прилёту исходной
+        function mergeCommit(r) {
+            const td = r.src;
+            td.deletedAt = new Date().toISOString();
+            addTrashEntry(td);
+            // корзина — раньше задач: тогда pinnedOrderGc (внутри sortTasks →
+            // syncPinnedClones) увидит камень и сам вычистит id исходной
+            saveTrash();
+            rebuildNoDeadlineOrder();
+            sortTasks();
+            saveTasks();
+            renderTrash();
+            updateEmptyMsg();
+            updateBadges();
+            checkDeadlineAlerts();
+            updateCollapseState();
+            // приёмник был свёрнут как длинная задача — раскрываем: результат
+            // объединения должен быть виден
+            const dst = taskById(r.targetId);
+            if (dst && dst.classList.contains('task-collapsed')) {
+                expandedTaskIds.add(r.targetId);
+                getTaskInstances(dst).forEach(li => applyCollapseToTask(li));
+            }
+            mergeUndoShow(r);
+        }
+
+        // кнопка «Отменить объединение» поверх приёмника и его клона: 3с
+        // сужается от краёв карточки к прямоугольнику текста (clip-path, текст
+        // остаётся по центру), затем сразу 2с схлопывается от верха и низа к
+        // центру и в конце тает. Клики принимает только видимая часть — отменить
+        // можно до последнего момента. Пока кнопка активна, карточка «заперта»:
+        // пересборка отложена (domRebuildBlocked), клоны не пересобираются,
+        // клики и свайп по карточке вне кнопки игнорируются
+        function mergeUndoShow(r) {
+            mergeUndoExpire();
+            const orig = taskById(r.targetId);
+            if (!orig) return;
+            r.bars = [];
+            getTaskInstances(orig).forEach(li => {
+                li.classList.add('merge-undo-on');
+                const bar = document.createElement('button');
+                bar.type = 'button';
+                bar.className = 'merge-undo-bar';
+                const span = document.createElement('span');
+                span.className = 'merge-undo-text';
+                span.textContent = t('mergeUndo');
+                bar.appendChild(span);
+                bar.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    mergeUndoRun();
+                });
+                li.appendChild(bar);
+                r.bars.push(bar);
+            });
+            mergeUndo = r;
+            r.bars.forEach(bar => {
+                const inset = Math.max(0, Math.round((bar.clientWidth - bar.firstChild.offsetWidth) / 2));
+                bar.style.clipPath = 'inset(0 0 0 0 round 6px)';
+                void bar.offsetWidth;
+                bar.style.transition = 'clip-path ' + MERGE_UNDO_SHRINK_MS + 'ms linear';
+                bar.style.clipPath = 'inset(0 ' + inset + 'px 0 ' + inset + 'px round 14px)';
+            });
+            // вторая фаза — сразу по окончании сужения (таймер, как и конец
+            // окна: transitionend в скрытой вкладке не приходит)
+            r.fold = setTimeout(mergeBarFold, MERGE_UNDO_SHRINK_MS + 20);
+            // +70: вторая фаза стартует на 20мс позже конца сужения и должна
+            // успеть ЗАКОНЧИТЬСЯ до конца окна — иначе конец окна перехватывал
+            // последние ~20мс таяния и растягивал их ещё на 0,35с
+            r.expire = setTimeout(mergeUndoExpire, MERGE_UNDO_MS + 70);
+        }
+
+        // боковые отступы плашки СЕЙЧАС (px): из строки clip-path — 3с сужения
+        // к тексту могли не кончиться; не разобралось (сужение ещё не началось —
+        // «inset(0px round 6px)») — по ширине текста
+        function mergeBarSideOf(clip, bar) {
+            const fit = Math.max(0, Math.round((bar.clientWidth - (bar.firstChild ? bar.firstChild.offsetWidth : 0)) / 2)) + 'px';
+            // вычисленный clip-path браузер сериализует СВЁРНУТО: четыре равных
+            // попарно значения печатаются двумя («inset(0px 123px round 14px)»),
+            // поэтому читаем список значений до round и разворачиваем по правилам
+            // CSS (1–4 значения → верх право низ лево)
+            const m = /inset\(([^)]*)\)/.exec(clip || '');
+            if (m) {
+                const v = m[1].replace(/round[\s\S]*$/, '').trim().split(/\s+/).map(parseFloat);
+                if (v.length > 1 && v.every(x => !isNaN(x))) return v[1] + 'px';
+            }
+            return fit;
+        }
+        // clip-path полностью схлопнутой плашки. Вертикальные inset — ПИКСЕЛИ
+        // (половина высоты), а не 50%: прежние top/bottom — 0px, переход идёт
+        // длина → длина; мешать px с % в аргументах inset() не нужно
+        function mergeBarFoldedClip(bar, side) {
+            const half = Math.max(0, Math.round(bar.offsetHeight / 2)) + 'px';
+            return 'inset(' + half + ' ' + side + ' ' + half + ' ' + side + ' round 14px)';
+        }
+
+        // вторая фаза окна: плашка уже в размере текста — за остаток окна
+        // (MERGE_UNDO_FOLD_MS, linear: сужается РАВНОМЕРНО все 2с — с ease-in
+        // первые полсекунды плашка почти не двигалась, а это не «сразу начинает
+        // сужаться»; покадровый журнал Edge) сужается от верха и низа к центру;
+        // последние MERGE_UNDO_FADE_MS тает. Переходы инлайновые: стартовое
+        // сужение задало «clip-path 3s linear», классовый переход его не перебивал
+        function mergeBarFold() {
+            const r = mergeUndo;
+            if (!r || !r.bars) return;
+            r.bars.forEach(bar => {
+                if (!bar.isConnected) return;
+                // чтение вычисленного стиля — ДО любых записей (getComputedStyle
+                // принудительно пересчитывает стиль, см. mergeUndoExpire)
+                const side = mergeBarSideOf(getComputedStyle(bar).clipPath, bar);
+                bar.style.transition = 'clip-path ' + MERGE_UNDO_FOLD_MS + 'ms linear, opacity ' +
+                    MERGE_UNDO_FADE_MS + 'ms ease-in ' + (MERGE_UNDO_FOLD_MS - MERGE_UNDO_FADE_MS) + 'ms';
+                bar.style.clipPath = mergeBarFoldedClip(bar, side);
+                bar.style.opacity = '0';
+            });
+        }
+
+        // конец окна РАНЬШЕ срока (нажата кнопка, начался новый подъём): плашка
+        // быстро (0,35с) схлопывается от верха и низа к центру С ТОГО МЕСТА, где
+        // была, и тает; карточка снова открыта для действий.
+        // Идущие переходы сначала ОСТАНАВЛИВАЮТСЯ фиксацией текущих значений
+        // (transition: none + принудительный пересчёт): браузер не ускоряет
+        // переход, идущий к тому же конечному значению (схлопывание 2с продолжалось
+        // бы своим темпом), и не снимает задержку у задержанного таяния — плашку
+        // удаляли через 0,42с ещё видимой (покадровый журнал Edge, 1.18.2)
+        function mergeBarCollapse(bar) {
+            // чтения — ДО любых записей
+            const cs = getComputedStyle(bar);
+            const clipNow = cs.clipPath || '';
+            // непрозрачность — тоже ДО любых записей: cs живой, чтение после
+            // записи transition давало уже 0 (задержанное таяние отменялось) —
+            // в середине схлопывания плашка гасла мгновенно (журнал Edge)
+            const opNow = cs.opacity;
+            const clip = /^inset\(/.test(clipNow) ? clipNow : 'inset(0px 0px 0px 0px round 6px)';
+            const target = mergeBarFoldedClip(bar, mergeBarSideOf(clip, bar));
+            bar.style.transition = 'none';
+            bar.style.clipPath = clip;
+            bar.style.opacity = opNow;
+            void bar.offsetWidth;
+            bar.style.transition = 'clip-path 0.35s ease-in, opacity 0.35s ease-in';
+            bar.style.clipPath = target;
+            bar.style.opacity = '0';
+        }
+        function mergeUndoExpire() {
+            const r = mergeUndo;
+            if (!r) return;
+            mergeUndo = null;
+            clearTimeout(r.expire);
+            clearTimeout(r.fold);
+            r.bars.forEach(bar => {
+                const li = bar.parentElement;
+                if (li) li.classList.remove('merge-undo-on');
+                bar.style.pointerEvents = 'none';
+                // класс с opacity:0 — СТРОГО ПОСЛЕ mergeBarCollapse: внутри него
+                // getComputedStyle принудительно пересчитывает стиль. Класс,
+                // поставленный раньше, ронял непрозрачность до нуля при прежнем
+                // переходе (там был только clip-path) — затухать было уже нечему,
+                // схлопывание уходило невидимым, кнопка исчезала мгновенно
+                // (поймано покадровой выборкой в 1.18.1)
+                mergeBarCollapse(bar);
+                bar.classList.add('merge-undo-out');
+                setTimeout(() => bar.remove(), 420);
+            });
+            r.bars = [];
+            // пересборка, отложенная на окно отмены, — сразу
+            if (sync.domDirty) syncScheduleDom();
+        }
+
+        // отмена объединения: приёмнику — прежний текст, исходная — из корзины
+        // на прежнее место. Свежие editedAt обеим (см. шапку раздела)
+        function mergeUndoRun() {
+            const r = mergeUndo;
+            if (!r) return;
+            mergeUndoExpire();
+            const now = new Date().toISOString();
+            const dst = taskById(r.targetId);
+            if (dst) setTaskText(dst, r.targetOldText, now);
+            const i = trashTasks.findIndex(x => x && x.id === r.src.id);
+            if (i !== -1) trashTasks.splice(i, 1);
+            const task = Object.assign({}, r.src);
+            delete task.deletedAt;
+            task.editedAt = now;
+            const li = createTaskElement(task);
+            const list = task.deadline ? deadlineList : taskList;
+            const next = r.nextId ? list.querySelector('li[data-id="' + CSS.escape(r.nextId) + '"]:not(.clone-task)') : null;
+            list.insertBefore(li, next);      // соседки нет — в конец списка
+            if (r.pinnedIdx >= 0) {
+                const order = Array.isArray(appSettings.pinnedOrder) ? appSettings.pinnedOrder : [];
+                if (order.indexOf(r.src.id) === -1) order.splice(Math.min(r.pinnedIdx, order.length), 0, r.src.id);
+                appSettings.pinnedOrder = order;
+                saveSettings();
+            }
+            rebuildNoDeadlineOrder();        // ручной порядок — по DOM: исходная на своём месте
+            saveTasks();                     // обе задачи в хранилище
+            saveTrash();                     // камня нет
+            sortTasks();
+            updateCollapseState();
+            renderTrash();
+            updateEmptyMsg();
+            updateBadges();
+            checkDeadlineAlerts();
+            if (!document.hidden) {
+                li.classList.add('appearing');
+                setTimeout(() => li.classList.remove('appearing'), 1500);
+            }
+            // пересборка, отложенная на окно отмены, — сразу
+            if (sync.domDirty) syncScheduleDom();
         }
 
         function updateYearGradient() {
@@ -8891,10 +9585,10 @@ theme: 'system',
             else if (task.pinned) { handle.innerHTML = DRAG_SVG; handle.classList.add('drag-handle'); }
             else if (hasDl) { handle.className = 'drag-handle'; handle.style.display = 'none'; }
             else { handle.innerHTML = DRAG_SVG; handle.classList.add('drag-handle'); }
-            // ручка перетаскивания доступна с клавиатуры (1.17.0): фокус,
-            // ↑/↓ переставляют задачу в ручном порядке «без дедлайна».
-            // Скрытая ручка (задачи с дедлайном сортируются сами) фокуса не получает
-            if (!task.completed) makeHandleFocusable(handle);
+            // ручка перетаскивания — декоративный значок: без фокуса и без
+            // подписи для скринридера (1.18.1; в 1.17.0 была фокусируемой ради
+            // перестановки ↑/↓ — убрано по просьбе пользователя)
+            if (!task.completed) markHandleDecorative(handle);
             const content = document.createElement('div');
             content.classList.add('task-content');
             content.appendChild(createTaskTextSpan(task.text));
@@ -9174,13 +9868,14 @@ theme: 'system',
             }
         }
 
-        // ручка перетаскивания как точка входа для клавиатуры: имя для
-        // скринридера, фокус по Tab; ↑/↓ обрабатывает слушатель на taskList.
-        // Роли «кнопка» нет — активации у ручки не бывает, только стрелки
-        function makeHandleFocusable(handle) {
+        // ручка перетаскивания — декоративный значок (1.18.1): ни фокуса,
+        // ни подписи для скринридера. В 1.17.0 была точкой входа для
+        // клавиатуры (Tab, ↑/↓ переставляли задачу) — убрано по просьбе
+        // пользователя («ни разу этим не пользовался»)
+        function markHandleDecorative(handle) {
             if (!handle) return;
-            handle.tabIndex = 0;
-            handle.setAttribute('aria-label', t('moveTask'));
+            handle.removeAttribute('tabindex');
+            handle.setAttribute('aria-hidden', 'true');
         }
 
         function updateTaskHandle(li, isComp, hasDl) {
@@ -9191,10 +9886,11 @@ theme: 'system',
                 li.setAttribute('draggable', 'false');
                 h.textContent = '✓';
                 h.className = 'auto-sort-icon';
-                // галочка выполненной — не кнопка
+                // галочка выполненной — не кнопка и не ручка
                 h.removeAttribute('tabindex');
                 h.removeAttribute('role');
                 h.removeAttribute('aria-label');
+                h.removeAttribute('aria-hidden');
             } else if (li.classList.contains('pinned')) {
                 // закреплённая задача без дедлайна остаётся перетаскиваемой;
                 // с дедлайном — сортируется автоматически, ручка не нужна
@@ -9227,7 +9923,7 @@ theme: 'system',
                 h.className = 'drag-handle';
                 h.style.display = '';
             }
-            if (!isComp) makeHandleFocusable(h);
+            if (!isComp) markHandleDecorative(h);
         }
 
         function togglePin(li) {
@@ -9267,11 +9963,58 @@ theme: 'system',
             updateCollapseState();
             // в самом верху страницы панель закреплённых появляется на глазах —
             // ничего не компенсируем; ниже — держим карточку под пальцем
-            if (window.scrollY > 0) {
+            const keepAnchor = window.scrollY > 0;
+            if (keepAnchor) {
                 const drift = li.getBoundingClientRect().top - anchorViewportTop;
                 if (drift > 2) ensureScrollRoom(window.scrollY + drift);
                 if (Math.abs(drift) > 2) window.scrollBy(0, drift);
             }
+            // новый клон в панели разворачивается плавно (1.18.0) — после всех
+            // пересборок и мгновенной компенсации; «держим под пальцем» — та же
+            // логика, что выше
+            if (willPin && li.dataset.id) {
+                pinnedUnfoldAnimate(pinnedList.querySelector('li.clone-task[data-id="' + CSS.escape(li.dataset.id) + '"]'), keepAnchor);
+            }
+        }
+
+        // закрепление (1.18.0): клон в панели закреплённых РАЗВОРАЧИВАЕТСЯ —
+        // зеркало схлопывания при откреплении (li.clone-collapse, 1.14.3).
+        // Клон к этому моменту вставлен и пересобран, togglePin всё уже
+        // компенсировал мгновенно. Ставим клон в свёрнутое состояние без
+        // перехода и на ту же величину возвращаем прокрутку — экран не двинулся,
+        // — затем раскрываем переходом. Прокрученная страница: компенсация
+        // следует за ростом каждый кадр (keepTasksBelowAnchored) — карточка,
+        // по которой тапнули, стоит под пальцем; в самом верху страницы панель
+        // разворачивается на глазах, как и появлялась раньше
+        function pinnedUnfoldAnimate(clone, keepAnchor) {
+            if (!clone || !clone.isConnected || document.hidden) return;
+            const h = clone.offsetHeight;
+            if (!h) return;
+            clone.style.transition = 'none';
+            clone.style.maxHeight = '0px';
+            clone.style.paddingTop = '0';
+            clone.style.paddingBottom = '0';
+            clone.style.marginBottom = '0';
+            clone.style.opacity = '0';
+            clone.style.overflow = 'hidden';
+            void clone.offsetHeight;
+            if (keepAnchor) window.scrollBy(0, -h);
+            const expand = () => {
+                clone.style.transition = '';
+                clone.style.maxHeight = h + 'px';
+                clone.style.paddingTop = '';
+                clone.style.paddingBottom = '';
+                clone.style.marginBottom = '';
+                clone.style.opacity = '';
+            };
+            if (keepAnchor) keepTasksBelowAnchored(clone, expand);
+            else expand();
+            // переход 0,4с — снимаем остатки фиксации, иначе клон не сможет расти
+            setTimeout(() => {
+                if (!clone.isConnected) return;
+                clone.style.maxHeight = '';
+                clone.style.overflow = '';
+            }, 470);
         }
 
         function renderCompleted() {
@@ -10264,7 +11007,9 @@ theme: 'system',
             // у задачи с идущим отсчётом не пересобираем ничего —
             // cloneNode скопирует оверлей без обработчиков и отсчёт замрёт
             origins.forEach(orig => {
-                if (orig.classList.contains('pending-move')) return;
+                // ...и у задачи с открытым окном отмены объединения (1.18.0):
+                // replaceWith унёс бы кнопку вместе с клоном
+                if (orig.classList.contains('pending-move') || orig.classList.contains('merge-undo-on')) return;
                 const fresh = orig.cloneNode(true);
                 fresh.classList.add('clone-task');
                 // клоны перетаскиваются внутри блока закреплённых
@@ -10279,10 +11024,30 @@ theme: 'system',
                 // «поднятость» драга оригинала
                 fresh.classList.remove('appearing', 'just-pinned', 'highlight-hold', 'highlight-fade',
                     'day-hidden', 'day-outline', 'dragging', 'color-picker-active', 'picker-above');
+                // 1.18.0: оригинал поднят перетаскиванием и схлопнут (liftNode,
+                // li.drag-lifted) — схлопнутость и фиксацию высоты клон той же
+                // задачи не наследует: при подъёме складывается только поднятый
+                // экземпляр
+                if (orig.classList.contains('drag-lifted')) {
+                    fresh.classList.remove('drag-lifted');
+                    fresh.style.maxHeight = '';
+                }
                 fresh.querySelectorAll('.task-color-picker').forEach(p => p.remove());
-                // клон — та же задача: его ручка не дублирует точку остановки Tab
-                // (клавиатурная перестановка — у оригинала в основном списке)
-                fresh.querySelectorAll('.drag-handle').forEach(h => { h.tabIndex = -1; });
+                // 1.18.0: кнопка «Отменить объединение» и обводка-индикатор
+                // объединения — одноразовые элементы оригинала: копия на клоне
+                // осталась бы навсегда (таймер снятия держит оригинал кнопки, а
+                // не копию) и блокировала бы клики по клону в панели
+                fresh.querySelectorAll('.merge-undo-bar, .merge-ring').forEach(x => x.remove());
+                // 1.18.0: у закреплённой задачи С дедлайном клон перетаскивается
+                // внутри панели, а иконки-ручки не было: оригинал сортируется
+                // по сроку, его ручка скрыта (display:none, без SVG). Клону
+                // возвращаем иконку; visibility перебивает li.sorted-task
+                // (#pinnedList li.clone-task .drag-handle)
+                const cloneHandle = fresh.querySelector('.drag-handle');
+                if (cloneHandle && !cloneHandle.querySelector('svg')) {
+                    cloneHandle.innerHTML = DRAG_SVG;
+                    cloneHandle.style.display = '';
+                }
                 const existing = pinnedList.querySelector('li[data-id="' + CSS.escape(orig.dataset.id || '') + '"]');
                 if (existing) existing.replaceWith(fresh);
                 else pinnedList.insertBefore(fresh, pinnedList.firstChild);
@@ -10445,7 +11210,15 @@ theme: 'system',
                     task.restoredAt = new Date().toISOString();
                     // выполненной без времени выполнения быть не должно
                     if (!task.completedAt) task.completedAt = new Date().toISOString();
-                } else delete task.restoredAt;
+                } else {
+                    delete task.restoredAt;
+                    // свежая метка правки (1.18.0): syncApplyRemote считает
+                    // документ задачи старше её могильного камня «устаревшим» и
+                    // стирает из облака. Восстановленная в активные со старыми
+                    // метками задача погибала на другом устройстве, если его
+                    // подписка задач обрабатывалась раньше подписки корзины
+                    task.editedAt = new Date().toISOString();
+                }
                 // (1.17.0) задача сразу уходит в myTasks — ДО анимации: 400мс
                 // полёта она была ни в корзине (камень уже снят и сохранён),
                 // ни в задачах — закрытие страницы/пересборка в этом окне
@@ -13419,6 +14192,9 @@ theme: 'system',
                 // идёт перетаскивание (основной список или панель закреплённых):
                 // пересборка оторвёт источник от DOM (1.17.0)
                 || document.querySelector('#tasksBlocks li.dragging')
+                // открыто окно отмены объединения (1.18.0): кнопка живёт на
+                // карточке-приёмнике, пересборка заменила бы узел и сломала отмену
+                || document.querySelector('#tasksBlocks li.merge-undo-on')
                 || (deadlineModal.classList.contains('active') && currentEditingTask));
         }
         function syncScheduleDom() {
@@ -13969,7 +14745,7 @@ theme: 'system',
                     const row = e.target.closest('li');
                     // во время правки текста горизонтальный жест — это движение
                     // курсора/выделение, свайп карточки отключаем целиком
-                    if (!row || row.classList.contains('pending-move') || row.querySelector('.task-overlay') || row.querySelector('.task-text-editing')) return;
+                    if (!row || row.classList.contains('pending-move') || row.querySelector('.task-overlay') || row.querySelector('.task-text-editing') || row.querySelector('.merge-undo-bar')) return;
                     if (e.target.closest('button, .deadline-display, .task-actions, .task-completed-info, .trash-date')) return;
                     // активный ПОВТОР, чей день ещё не наступил: свайп ничего не
                     // делает (подтверждение — только в день срока), карточка

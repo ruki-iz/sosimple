@@ -1,0 +1,722 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Виджет «Задачи» (1.13.6): единый пул из 12 строк. Провайдер считает,
+     сколько строк влезает по высоте виджета (под размер шрифта из снимка),
+     и заполняет по порядку rows из снимка (закреплённые → просрочка+
+     сегодня → следующие дни; порядок первых двух переключает настройка
+     страницы). Заголовков секций нет: закреплённые отличает НАКЛОНЁННЫЙ
+     пин (ImageView), у остальных точка — круг у дедлайна (8dp), квадрат у
+     повтора (10dp, крупнее — как в календаре приложения), цвет метки
+     ставится setColorFilter'ом; мета = время (сегодня, просрочка красится)
+     или дата («Завтра», «Сб, 24.11», у просрочки красным); «+N» невлезших
+     — в правой части последней показанной строки. Ряды предзаготовлены
+     (RemoteViews не умеет добавлять динамически) — пустые скрываются
+     кодом, точка/пин пустых рядов ПО УМОЛЧАНИЮ gone (1.13.6, против
+     зомби-кругов One UI); фон и цвета текста ставятся из
+     TaskWidgetProvider по тёмной/светлой теме системы. widget_main и
+     widget_main_alt ИДЕНТИЧНЫ: чередование layout id заставляет лаунчер
+     (One UI) пересобрать дерево с нуля перед применением команд — иначе
+     часть команд молча не применяется (1.11.20); ресайз виджета тоже
+     перерисовывает (1.12.0) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="10dp">
+
+    <LinearLayout
+        android:id="@+id/row1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+        <FrameLayout
+            android:id="@+id/slot1"
+            android:layout_width="14dp"
+            android:layout_height="14dp">
+            <!-- точка: ImageView — форма ресурсом (круг у дедлайна, квадрат у
+                 повтора, как в календаре), цвет setColorFilter'ом из провайдера.
+                 ДЕФОЛТ visibility=gone: свеженадутый ряд пуст по построению
+                 (зомби-строки One UI, 1.13.6); bindRow ставит VISIBLE -->
+            <ImageView
+                android:id="@+id/dot1"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_dot_circle"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+            <ImageView
+                android:id="@+id/pin1"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_pin_light"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView
+            android:id="@+id/meta1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/txt1"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="5dp"
+            android:textSize="13sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+        <TextView
+            android:id="@+id/more1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+        <FrameLayout
+            android:id="@+id/slot2"
+            android:layout_width="14dp"
+            android:layout_height="14dp">
+            <!-- точка: ImageView — форма ресурсом (круг у дедлайна, квадрат у
+                 повтора, как в календаре), цвет setColorFilter'ом из провайдера.
+                 ДЕФОЛТ visibility=gone: свеженадутый ряд пуст по построению
+                 (зомби-строки One UI, 1.13.6); bindRow ставит VISIBLE -->
+            <ImageView
+                android:id="@+id/dot2"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_dot_circle"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+            <ImageView
+                android:id="@+id/pin2"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_pin_light"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView
+            android:id="@+id/meta2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/txt2"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="5dp"
+            android:textSize="13sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+        <TextView
+            android:id="@+id/more2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row3"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+        <FrameLayout
+            android:id="@+id/slot3"
+            android:layout_width="14dp"
+            android:layout_height="14dp">
+            <!-- точка: ImageView — форма ресурсом (круг у дедлайна, квадрат у
+                 повтора, как в календаре), цвет setColorFilter'ом из провайдера.
+                 ДЕФОЛТ visibility=gone: свеженадутый ряд пуст по построению
+                 (зомби-строки One UI, 1.13.6); bindRow ставит VISIBLE -->
+            <ImageView
+                android:id="@+id/dot3"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_dot_circle"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+            <ImageView
+                android:id="@+id/pin3"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_pin_light"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView
+            android:id="@+id/meta3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/txt3"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="5dp"
+            android:textSize="13sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+        <TextView
+            android:id="@+id/more3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row4"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+        <FrameLayout
+            android:id="@+id/slot4"
+            android:layout_width="14dp"
+            android:layout_height="14dp">
+            <!-- точка: ImageView — форма ресурсом (круг у дедлайна, квадрат у
+                 повтора, как в календаре), цвет setColorFilter'ом из провайдера.
+                 ДЕФОЛТ visibility=gone: свеженадутый ряд пуст по построению
+                 (зомби-строки One UI, 1.13.6); bindRow ставит VISIBLE -->
+            <ImageView
+                android:id="@+id/dot4"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_dot_circle"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+            <ImageView
+                android:id="@+id/pin4"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_pin_light"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView
+            android:id="@+id/meta4"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/txt4"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="5dp"
+            android:textSize="13sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+        <TextView
+            android:id="@+id/more4"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row5"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+        <FrameLayout
+            android:id="@+id/slot5"
+            android:layout_width="14dp"
+            android:layout_height="14dp">
+            <!-- точка: ImageView — форма ресурсом (круг у дедлайна, квадрат у
+                 повтора, как в календаре), цвет setColorFilter'ом из провайдера.
+                 ДЕФОЛТ visibility=gone: свеженадутый ряд пуст по построению
+                 (зомби-строки One UI, 1.13.6); bindRow ставит VISIBLE -->
+            <ImageView
+                android:id="@+id/dot5"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_dot_circle"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+            <ImageView
+                android:id="@+id/pin5"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_pin_light"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView
+            android:id="@+id/meta5"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/txt5"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="5dp"
+            android:textSize="13sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+        <TextView
+            android:id="@+id/more5"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row6"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+        <FrameLayout
+            android:id="@+id/slot6"
+            android:layout_width="14dp"
+            android:layout_height="14dp">
+            <!-- точка: ImageView — форма ресурсом (круг у дедлайна, квадрат у
+                 повтора, как в календаре), цвет setColorFilter'ом из провайдера.
+                 ДЕФОЛТ visibility=gone: свеженадутый ряд пуст по построению
+                 (зомби-строки One UI, 1.13.6); bindRow ставит VISIBLE -->
+            <ImageView
+                android:id="@+id/dot6"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_dot_circle"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+            <ImageView
+                android:id="@+id/pin6"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_pin_light"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView
+            android:id="@+id/meta6"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/txt6"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="5dp"
+            android:textSize="13sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+        <TextView
+            android:id="@+id/more6"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row7"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+        <FrameLayout
+            android:id="@+id/slot7"
+            android:layout_width="14dp"
+            android:layout_height="14dp">
+            <!-- точка: ImageView — форма ресурсом (круг у дедлайна, квадрат у
+                 повтора, как в календаре), цвет setColorFilter'ом из провайдера.
+                 ДЕФОЛТ visibility=gone: свеженадутый ряд пуст по построению
+                 (зомби-строки One UI, 1.13.6); bindRow ставит VISIBLE -->
+            <ImageView
+                android:id="@+id/dot7"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_dot_circle"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+            <ImageView
+                android:id="@+id/pin7"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_pin_light"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView
+            android:id="@+id/meta7"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/txt7"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="5dp"
+            android:textSize="13sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+        <TextView
+            android:id="@+id/more7"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row8"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+        <FrameLayout
+            android:id="@+id/slot8"
+            android:layout_width="14dp"
+            android:layout_height="14dp">
+            <!-- точка: ImageView — форма ресурсом (круг у дедлайна, квадрат у
+                 повтора, как в календаре), цвет setColorFilter'ом из провайдера.
+                 ДЕФОЛТ visibility=gone: свеженадутый ряд пуст по построению
+                 (зомби-строки One UI, 1.13.6); bindRow ставит VISIBLE -->
+            <ImageView
+                android:id="@+id/dot8"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_dot_circle"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+            <ImageView
+                android:id="@+id/pin8"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_pin_light"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView
+            android:id="@+id/meta8"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/txt8"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="5dp"
+            android:textSize="13sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+        <TextView
+            android:id="@+id/more8"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row9"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+        <FrameLayout
+            android:id="@+id/slot9"
+            android:layout_width="14dp"
+            android:layout_height="14dp">
+            <!-- точка: ImageView — форма ресурсом (круг у дедлайна, квадрат у
+                 повтора, как в календаре), цвет setColorFilter'ом из провайдера.
+                 ДЕФОЛТ visibility=gone: свеженадутый ряд пуст по построению
+                 (зомби-строки One UI, 1.13.6); bindRow ставит VISIBLE -->
+            <ImageView
+                android:id="@+id/dot9"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_dot_circle"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+            <ImageView
+                android:id="@+id/pin9"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_pin_light"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView
+            android:id="@+id/meta9"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/txt9"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="5dp"
+            android:textSize="13sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+        <TextView
+            android:id="@+id/more9"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row10"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+        <FrameLayout
+            android:id="@+id/slot10"
+            android:layout_width="14dp"
+            android:layout_height="14dp">
+            <!-- точка: ImageView — форма ресурсом (круг у дедлайна, квадрат у
+                 повтора, как в календаре), цвет setColorFilter'ом из провайдера.
+                 ДЕФОЛТ visibility=gone: свеженадутый ряд пуст по построению
+                 (зомби-строки One UI, 1.13.6); bindRow ставит VISIBLE -->
+            <ImageView
+                android:id="@+id/dot10"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_dot_circle"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+            <ImageView
+                android:id="@+id/pin10"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_pin_light"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView
+            android:id="@+id/meta10"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/txt10"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="5dp"
+            android:textSize="13sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+        <TextView
+            android:id="@+id/more10"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row11"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+        <FrameLayout
+            android:id="@+id/slot11"
+            android:layout_width="14dp"
+            android:layout_height="14dp">
+            <!-- точка: ImageView — форма ресурсом (круг у дедлайна, квадрат у
+                 повтора, как в календаре), цвет setColorFilter'ом из провайдера.
+                 ДЕФОЛТ visibility=gone: свеженадутый ряд пуст по построению
+                 (зомби-строки One UI, 1.13.6); bindRow ставит VISIBLE -->
+            <ImageView
+                android:id="@+id/dot11"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_dot_circle"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+            <ImageView
+                android:id="@+id/pin11"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_pin_light"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView
+            android:id="@+id/meta11"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/txt11"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="5dp"
+            android:textSize="13sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+        <TextView
+            android:id="@+id/more11"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row12"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp">
+        <FrameLayout
+            android:id="@+id/slot12"
+            android:layout_width="14dp"
+            android:layout_height="14dp">
+            <!-- точка: ImageView — форма ресурсом (круг у дедлайна, квадрат у
+                 повтора, как в календаре), цвет setColorFilter'ом из провайдера.
+                 ДЕФОЛТ visibility=gone: свеженадутый ряд пуст по построению
+                 (зомби-строки One UI, 1.13.6); bindRow ставит VISIBLE -->
+            <ImageView
+                android:id="@+id/dot12"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_dot_circle"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+            <ImageView
+                android:id="@+id/pin12"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_pin_light"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView
+            android:id="@+id/meta12"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:maxLines="1" />
+        <TextView
+            android:id="@+id/txt12"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="5dp"
+            android:textSize="13sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+        <TextView
+            android:id="@+id/more12"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

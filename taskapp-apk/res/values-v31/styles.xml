@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: сплэш-экран красится отдельным атрибутом, не windowBackground -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/appBg</item>
+        <item name="android:windowSplashScreenBackground">@color/appBg</item>
+    </style>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- точка повторяющейся задачи в виджете (1.13.0, размер 1.13.6): квадрат
+     БЕЗ скруглений на весь viewport — при ImageView 10dp рендерится 10dp,
+     крупнее круга дедлайна (8dp), как в календаре приложения
+     (.cal-dot.repeat 10px против .cal-dot 8px); заливка белая — цвет
+     ставится setColorFilter'ом из TaskWidgetProvider -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="10dp"
+    android:height="10dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#ffffff"
+        android:pathData="M0,0h24v24h-24z" />
+</vector>

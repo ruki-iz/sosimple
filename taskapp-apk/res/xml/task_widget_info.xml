@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Виджет «Задачи» (1.13.0): закреплённые + просрочка + задачи на сегодня
+     и следующие дни. updatePeriodMillis 30 минут (минимум системы);
+     основной канал обновлений — мост страницы (NativeBridge.updateWidget).
+     1.13.0: minResizeHeight=55dp — лаунчер разрешает сжать виджет примерно
+     до ОДНОЙ ячейки высотой (110dp был размером 2 ячеек, без этого
+     атрибута пол ресайза = minHeight, т.е. 2 ячейки; провайдер сам
+     покажет 1-2 строки); minResizeWidth=130dp — заодно разрешено сужение
+     до ~2 колонок. minHeight опущен до ~1 ячейки по той же причине -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="55dp"
+    android:minResizeWidth="130dp"
+    android:minResizeHeight="55dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_main"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />

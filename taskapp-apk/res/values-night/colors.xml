@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- фон страницы приложения: системная тёмная тема (сплэш и окно до onCreate) -->
+    <color name="appBg">#1A1A1A</color>
+</resources>

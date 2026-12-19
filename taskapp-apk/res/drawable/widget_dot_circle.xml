@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- точка дедлайна в виджете (1.13.0, размер 1.13.6): круг — как в календаре
+     приложения (.cal-dot, border-radius 50%). ImageView точки = 10dp
+     (квадрат повтора крупнее); чтобы круг остался визуально 8dp, радиус
+     9.6 в viewport 24 даёт 2*9.6/24*10dp = 8dp. Заливка белая — цвет
+     ставится setColorFilter'ом из TaskWidgetProvider -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="10dp"
+    android:height="10dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#ffffff"
+        android:pathData="M12,12m-9.6,0a9.6,9.6 0 1,1 19.2,0a9.6,9.6 0 1,1 -19.2,0" />
+</vector>
