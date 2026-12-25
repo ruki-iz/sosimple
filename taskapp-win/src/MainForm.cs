@@ -68,7 +68,7 @@ namespace Sosimple
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
-        readonly bool selftest, startHidden;
+        readonly bool selftest, startHidden, sandbox;
         readonly string selftestLogPath;
         readonly string dataRoot;
         readonly WebView2 webView;
@@ -88,13 +88,14 @@ namespace Sosimple
 
         public int ExitCode { get; private set; }
 
-        public MainForm(bool startHidden, bool selftest, string selftestLog)
+        public MainForm(bool startHidden, bool selftest, string selftestLog, string dataDir)
         {
             this.startHidden = startHidden;
             this.selftest = selftest;
+            sandbox = !selftest && !string.IsNullOrEmpty(dataDir);     // изолированный прогон (тесты настоящей страницы)
             selftestLogPath = string.IsNullOrEmpty(selftestLog) ? null : selftestLog;
             string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            dataRoot = Path.Combine(local, selftest ? "Sosimple-selftest" : "Sosimple");
+            dataRoot = sandbox ? Path.GetFullPath(dataDir) : Path.Combine(local, selftest ? "Sosimple-selftest" : "Sosimple");
             Directory.CreateDirectory(dataRoot);
             config = new Config(Path.Combine(dataRoot, "settings.ini"));
 
@@ -113,7 +114,7 @@ namespace Sosimple
             webView.DefaultBackgroundColor = Color.FromArgb(0xf0, 0xf2, 0xf5);
             Controls.Add(webView);
 
-            tray = new TrayIcon(appIcon, LoadImage("Sosimple.icon512"), selftest ? "Sosimple.Selftest" : "Sosimple");
+            tray = new TrayIcon(appIcon, LoadImage("Sosimple.icon512"), selftest ? "Sosimple.Selftest" : (sandbox ? "Sosimple.Sandbox" : "Sosimple"));
             tray.OpenRequested += delegate { ShowFromTray(); Activate(); };
             tray.ExitRequested += delegate { BeginExit(true); };
 

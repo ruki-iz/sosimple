@@ -3,7 +3,10 @@
 // Ключи:
 //   --background      старт свернутым в трей (автозапуск с Windows)
 //   --selftest [лог]  самопроверка без видимого окна; результат — JSON, код возврата 0/1
-// Среда: SOSIMPLE_TRACE=1 — след событий программы в %LOCALAPPDATA%\Sosimple-trace.log.
+// Среда:
+//   SOSIMPLE_TRACE=1     след событий программы в %LOCALAPPDATA%\Sosimple-trace.log
+//   SOSIMPLE_DATA_DIR=…  изолированный прогон (тесты настоящей страницы): своя папка данных,
+//                        свои мьютекс/событие/значение автозапуска — экземпляру пользователя не мешает
 // Язык исходников — строго C# 5 (встроенный csc.exe из .NET Framework).
 using System;
 using System.Diagnostics;
@@ -25,8 +28,12 @@ namespace Sosimple
             bool background = IndexOf(args, "--background") >= 0;
             Trace.Line("старт: selftest=" + selftest + " background=" + background);
 
+            string dataDir = Environment.GetEnvironmentVariable("SOSIMPLE_DATA_DIR");
+            if (string.IsNullOrWhiteSpace(dataDir)) dataDir = null;
+            string suffix = selftest ? ".Selftest" : (dataDir != null ? ".Sandbox" : "");
+
             bool created;
-            using (Mutex mutex = new Mutex(true, selftest ? MutexName + ".Selftest" : MutexName, out created))
+            using (Mutex mutex = new Mutex(true, MutexName + suffix, out created))
             {
                 if (!created)
                 {
@@ -42,7 +49,7 @@ namespace Sosimple
                         }
                     }
                     EventWaitHandle ev;
-                    if (EventWaitHandle.TryOpenExisting(ShowEventName, out ev)) { using (ev) ev.Set(); }
+                    if (EventWaitHandle.TryOpenExisting(ShowEventName + suffix, out ev)) { using (ev) ev.Set(); }
                     return 0;
                 }
                 Application.EnableVisualStyles();
@@ -51,12 +58,12 @@ namespace Sosimple
                 Application.ThreadException += delegate(object sender, ThreadExceptionEventArgs e) { Trace.Line("ИСКЛЮЧЕНИЕ в интерфейсном потоке: " + e.Exception); };
                 AppDomain.CurrentDomain.UnhandledException += delegate(object sender, UnhandledExceptionEventArgs e) { Trace.Line("ИСКЛЮЧЕНИЕ: " + e.ExceptionObject); };
                 TaskScheduler.UnobservedTaskException += delegate(object sender, UnobservedTaskExceptionEventArgs e) { Trace.Line("ИСКЛЮЧЕНИЕ в задаче: " + e.Exception); e.SetObserved(); };
-                using (MainForm form = new MainForm(background, selftest, Value(args, "--selftest")))
+                using (MainForm form = new MainForm(background, selftest, Value(args, "--selftest"), dataDir))
                 {
                     if (!selftest)
                     {
                         // второй экземпляр сигналит этим событием
-                        using (EventWaitHandle show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName))
+                            using (EventWaitHandle show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName + suffix))
                         {
                             Thread waiter = new Thread(delegate()
                             {
