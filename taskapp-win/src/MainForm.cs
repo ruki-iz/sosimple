@@ -26,6 +26,20 @@ namespace Sosimple
     {
         internal const string Host = "sosimple.local";
         internal const string PageUrl = "https://" + Host + "/index.html";
+        // Прокси. Сеть этого ПК не пропускает напрямую серверы входа Google (весь *.googleapis.com, кроме
+        // Firestore, и часть адресов gstatic), а Tor Browser слушает 127.0.0.1:9150: хосты Google уходят
+        // через него, обмен задачами Firestore (доступен напрямую и быстр) и всё остальное — напрямую.
+        // «; DIRECT» после SOCKS5 — откат на прямое соединение, если Tor не запущен.
+        // Правило — PAC-сценарий (обычная JS-функция), браузеру передаётся data:-ссылкой в base64.
+        internal const string ProxySocks = "127.0.0.1:9150";
+        internal const string ProxyPac = "function FindProxyForURL(url,host){if(host==\"firestore.googleapis.com\")return \"DIRECT\";" +
+            "if(dnsDomainIs(host,\".googleapis.com\")||dnsDomainIs(host,\".gstatic.com\")||dnsDomainIs(host,\".google.com\")||" +
+            "dnsDomainIs(host,\".firebaseapp.com\")||dnsDomainIs(host,\".googleusercontent.com\"))return \"SOCKS5 " + ProxySocks + "; DIRECT\";" +
+            "return \"DIRECT\";}";
+        internal static string ProxyArgument
+        {
+            get { return "--proxy-pac-url=data:application/x-ns-proxy-autoconfig;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(ProxyPac)); }
+        }
         // что страница запрашивает рядом с собой: [ресурс в exe, имя файла]
         static readonly string[][] SideFiles =
         {
@@ -344,7 +358,10 @@ namespace Sosimple
             try
             {
                 string pageDir = ExtractFiles();
-                CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(dataRoot, "WebView2"), null);
+                CoreWebView2EnvironmentOptions options = new CoreWebView2EnvironmentOptions();
+                options.AdditionalBrowserArguments = ProxyArgument;
+                Trace.Line("прокси: хосты Google через SOCKS5 " + ProxySocks + ", Firestore и остальное — напрямую");
+                CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(dataRoot, "WebView2"), options);
                 await webView.EnsureCoreWebView2Async(env);
                 await RefreshScale();
                 CoreWebView2 core = webView.CoreWebView2;
@@ -683,6 +700,11 @@ namespace Sosimple
                 int cssWidth;
                 int.TryParse(await EvalString("innerWidth"), out cssWidth);
                 check("viewport-width", cssWidth >= 520, "innerWidth = " + cssWidth + ", dpr = " + await EvalString("devicePixelRatio"));
+
+                // правило прокси — без сети: PAC-сценарий это JS-функция, прогоняется в самой странице
+                string pac = await EvalString("(function () { var dnsDomainIs = function (h, d) { return h.length >= d.length && h.substring(h.length - d.length) === d; }; " + ProxyPac +
+                    " return [FindProxyForURL('', 'identitytoolkit.googleapis.com'), FindProxyForURL('', 'firestore.googleapis.com'), FindProxyForURL('', 'www.gstatic.com'), FindProxyForURL('', 'accounts.google.com'), FindProxyForURL('', 'ruki-iz.github.io')].join('|'); })()");
+                check("proxy-pac-rule", pac == "SOCKS5 " + ProxySocks + "; DIRECT|DIRECT|SOCKS5 " + ProxySocks + "; DIRECT|SOCKS5 " + ProxySocks + "; DIRECT|DIRECT", pac);
 
                 // настоящий крестик: системная команда закрытия -> в трей, процесс живёт
                 ShowFromTray();
