@@ -6,6 +6,7 @@
 // Язык исходников — строго C# 5 (встроенный csc.exe из .NET Framework).
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
@@ -26,20 +27,7 @@ namespace Sosimple
     {
         internal const string Host = "sosimple.local";
         internal const string PageUrl = "https://" + Host + "/index.html";
-        // Прокси. Сеть этого ПК не пропускает напрямую серверы входа Google (весь *.googleapis.com, кроме
-        // Firestore, и часть адресов gstatic), а Tor Browser слушает 127.0.0.1:9150: хосты Google уходят
-        // через него, обмен задачами Firestore (доступен напрямую и быстр) и всё остальное — напрямую.
-        // «; DIRECT» после SOCKS5 — откат на прямое соединение, если Tor не запущен.
-        // Правило — PAC-сценарий (обычная JS-функция), браузеру передаётся data:-ссылкой в base64.
-        internal const string ProxySocks = "127.0.0.1:9150";
-        internal const string ProxyPac = "function FindProxyForURL(url,host){if(host==\"firestore.googleapis.com\")return \"DIRECT\";" +
-            "if(dnsDomainIs(host,\".googleapis.com\")||dnsDomainIs(host,\".gstatic.com\")||dnsDomainIs(host,\".google.com\")||" +
-            "dnsDomainIs(host,\".firebaseapp.com\")||dnsDomainIs(host,\".googleusercontent.com\"))return \"SOCKS5 " + ProxySocks + "; DIRECT\";" +
-            "return \"DIRECT\";}";
-        internal static string ProxyArgument
-        {
-            get { return "--proxy-pac-url=data:application/x-ns-proxy-autoconfig;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(ProxyPac)); }
-        }
+        // как страница ходит в сеть (прокси) — класс Proxy.cs; окно настройки — SettingsForm.cs
         // что страница запрашивает рядом с собой: [ресурс в exe, имя файла]
         static readonly string[][] SideFiles =
         {
@@ -101,6 +89,10 @@ namespace Sosimple
         Rectangle windowBounds;
 
         public int ExitCode { get; private set; }
+        /// <summary>После закрытия окна запустить программу заново (сменился прокси — аргументы браузера читаются только при создании).</summary>
+        public bool RestartRequested { get; private set; }
+        /// <summary>Перезапуск в трей — окно было скрыто.</summary>
+        public bool RestartHidden { get; private set; }
 
         public MainForm(bool startHidden, bool selftest, string selftestLog, string dataDir)
         {
@@ -130,6 +122,7 @@ namespace Sosimple
 
             tray = new TrayIcon(appIcon, LoadImage("Sosimple.icon512"), selftest ? "Sosimple.Selftest" : (sandbox ? "Sosimple.Sandbox" : "Sosimple"));
             tray.OpenRequested += delegate { ShowFromTray(); Activate(); };
+            tray.SettingsRequested += delegate { OpenSettings(); };
             tray.ExitRequested += delegate { BeginExit(true); };
 
             alertPump = new System.Threading.Timer(
@@ -311,6 +304,23 @@ namespace Sosimple
             SetWebViewVisible(true);
         }
 
+        // Окно «Настройки» из меню значка. Сменённый прокси действует только после перезапуска —
+        // программа перезапускается сама: Program стартует новый экземпляр, когда освободится мьютекс.
+        void OpenSettings()
+        {
+            if (exiting) return;
+            using (SettingsForm f = new SettingsForm(config, tray.Language, scale, appIcon))
+            {
+                Trace.Line("настройки: окно открыто");
+                DialogResult r = f.ShowDialog(this);
+                Trace.Line("настройки: закрыто, результат=" + r + ", прокси изменён=" + f.ProxyChanged);
+                if (r != DialogResult.OK || !f.ProxyChanged) return;
+                RestartRequested = true;
+                RestartHidden = !Visible;
+                BeginExit(true);
+            }
+        }
+
         // Пока окно ещё показано: у уже скрытого родителя Visible и так false, и записи не происходит
         void SetWebViewVisible(bool visible)
         {
@@ -334,7 +344,25 @@ namespace Sosimple
                 }
             }
             catch { }
+            // перед перезапуском дождаться выхода процесса браузера: новый экземпляр иначе цепляется
+            // к старому — а аргументы (прокси) у того прежние
+            int browserPid = 0;
+            if (RestartRequested) { try { browserPid = (int)webView.CoreWebView2.BrowserProcessId; } catch { } }
             try { webView.Dispose(); } catch { }
+            if (browserPid != 0)
+            {
+                DateTime until = DateTime.UtcNow.AddSeconds(15);
+                bool exited = false;
+                try
+                {
+                    using (Process browser = Process.GetProcessById(browserPid))
+                    {
+                        while (!(exited = browser.HasExited) && DateTime.UtcNow < until) Thread.Sleep(100);
+                    }
+                }
+                catch { exited = true; }
+                Trace.Line("перезапуск: процесс браузера " + (exited ? "завершён" : "не завершился за 15 с"));
+            }
             Close();
         }
 
@@ -358,9 +386,19 @@ namespace Sosimple
             try
             {
                 string pageDir = ExtractFiles();
+                // прокси — из настроек; неверный адрес (правили файл руками) не должен оставить без сети — берём адрес по умолчанию
+                string proxyAddress = config.GetString(Proxy.AddressKey, Proxy.DefaultAddress);
+                string proxyError;
+                string proxyArg = Proxy.ArgumentFor(config.GetInt(Proxy.EnabledKey, 1) != 0, proxyAddress, out proxyError);
+                if (proxyError != null)
+                {
+                    Trace.Line("прокси: адрес из настроек не читается («" + proxyAddress + "») — взят " + Proxy.DefaultAddress);
+                    proxyArg = Proxy.ArgumentFor(true, Proxy.DefaultAddress, out proxyError);
+                }
                 CoreWebView2EnvironmentOptions options = new CoreWebView2EnvironmentOptions();
-                options.AdditionalBrowserArguments = ProxyArgument;
-                Trace.Line("прокси: хосты Google через SOCKS5 " + ProxySocks + ", Firestore и остальное — напрямую");
+                options.AdditionalBrowserArguments = proxyArg;
+                Trace.Line(proxyArg.Length == 0 ? "прокси: выключен"
+                    : "прокси: включён, адрес " + config.GetString(Proxy.AddressKey, Proxy.DefaultAddress) + " (хосты Google через прокси, Firestore и остальное — напрямую)");
                 CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(dataRoot, "WebView2"), options);
                 await webView.EnsureCoreWebView2Async(env);
                 await RefreshScale();
@@ -420,6 +458,8 @@ namespace Sosimple
                     if (startHidden) HideToTray(false);
                     else ShowFromTray();          // на экран окно попадает уже нужного размера
                 }
+                // стенд: в изолированном прогоне открыть окно настроек сразу (SOSIMPLE_TEST_OPEN_SETTINGS=1)
+                if (sandbox && Environment.GetEnvironmentVariable("SOSIMPLE_TEST_OPEN_SETTINGS") == "1") OpenSettings();
                 if (selftest) await SelftestAsync();
             }
             catch (Exception ex)
@@ -696,15 +736,81 @@ namespace Sosimple
                 // тема и язык дошли от страницы
                 check("theme-reported", titleBarDark == (theme == "dark"), "titleBarDark = " + titleBarDark + ", data-theme = " + theme);
                 check("lang-reported", tray.Language == lang, "menu lang = " + tray.Language);
+                // меню значка: подписи и порядок, язык переключается и возвращается
+                string menuRu = string.Join(" / ", tray.MenuTexts());
+                tray.SetLanguage("en");
+                string menuEn = string.Join(" / ", tray.MenuTexts());
+                tray.SetLanguage(lang);
+                check("tray-menu", menuRu == "Открыть / Настройки… / Запускать вместе с Windows / Выйти" && menuEn == "Open / Settings… / Start with Windows / Exit" && tray.Language == lang,
+                    menuRu + " | " + menuEn);
                 // окно не уже колонки страницы (при масштабе экрана 125–175 %): в CSS-пикселях ≥ 520
                 int cssWidth;
                 int.TryParse(await EvalString("innerWidth"), out cssWidth);
                 check("viewport-width", cssWidth >= 520, "innerWidth = " + cssWidth + ", dpr = " + await EvalString("devicePixelRatio"));
 
                 // правило прокси — без сети: PAC-сценарий это JS-функция, прогоняется в самой странице
-                string pac = await EvalString("(function () { var dnsDomainIs = function (h, d) { return h.length >= d.length && h.substring(h.length - d.length) === d; }; " + ProxyPac +
+                const string socks = "SOCKS5 127.0.0.1:9150; DIRECT";
+                string pac = await EvalString("(function () { var dnsDomainIs = function (h, d) { return h.length >= d.length && h.substring(h.length - d.length) === d; }; " + Proxy.PacFor("socks5", Proxy.DefaultAddress) +
                     " return [FindProxyForURL('', 'identitytoolkit.googleapis.com'), FindProxyForURL('', 'firestore.googleapis.com'), FindProxyForURL('', 'www.gstatic.com'), FindProxyForURL('', 'accounts.google.com'), FindProxyForURL('', 'ruki-iz.github.io')].join('|'); })()");
-                check("proxy-pac-rule", pac == "SOCKS5 " + ProxySocks + "; DIRECT|DIRECT|SOCKS5 " + ProxySocks + "; DIRECT|SOCKS5 " + ProxySocks + "; DIRECT|DIRECT", pac);
+                check("proxy-pac-rule", pac == socks + "|DIRECT|" + socks + "|" + socks + "|DIRECT", pac);
+
+                // аргумент браузера из настроек: выключенный прокси — пусто, неверный адрес не проходит
+                string pe;
+                string aDefault = Proxy.ArgumentFor(true, Proxy.DefaultAddress, out pe);
+                string aCustom = Proxy.ArgumentFor(true, "http://127.0.0.1:8080", out pe);
+                string aOff = Proxy.ArgumentFor(false, Proxy.DefaultAddress, out pe);
+                string aBad = Proxy.ArgumentFor(true, "127.0.0.1:notaport", out pe);
+                check("proxy-argument", pe == "bad address: 127.0.0.1:notaport" && aBad == "" && aOff == "" && aCustom != aDefault &&
+                    aDefault.StartsWith("--proxy-pac-url=data:application/x-ns-proxy-autoconfig;base64,", StringComparison.Ordinal),
+                    "off='" + aOff + "', bad='" + aBad + "', error='" + pe + "'");
+
+                // внутри аргумента — ровно PAC с нужным типом прокси (HTTP-прокси в PAC называется PROXY)
+                string customPac = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(aCustom.Substring(aCustom.LastIndexOf(',') + 1)));
+                int tail = customPac.IndexOf("))return", StringComparison.Ordinal);
+                check("proxy-pac-custom", customPac == Proxy.PacFor("http", "127.0.0.1:8080") && tail >= 0, tail >= 0 ? customPac.Substring(tail) : customPac);
+
+                // чтение адреса: «хост:порт» — SOCKS5, явные схемы, регистр, IPv6 в скобках, равенство; мусор не проходит
+                string sc, hp;
+                bool norm = Proxy.TryNormalize(" 127.0.0.1:9150 ", out sc, out hp) && sc == "socks5" && hp == "127.0.0.1:9150"
+                    && Proxy.TryNormalize("SOCKS5://LocalHost:9150", out sc, out hp) && sc == "socks5" && hp == "localhost:9150"
+                    && Proxy.TryNormalize("https://proxy.example.com:3128", out sc, out hp) && sc == "https" && hp == "proxy.example.com:3128"
+                    && Proxy.TryNormalize("[::1]:1080", out sc, out hp) && hp == "[::1]:1080"
+                    && Proxy.SameAddress("socks5://127.0.0.1:9150", "127.0.0.1:9150") && !Proxy.SameAddress("127.0.0.1:9150", "127.0.0.1:9151")
+                    && !Proxy.TryNormalize("127.0.0.1", out sc, out hp) && !Proxy.TryNormalize("127.0.0.1:0", out sc, out hp)
+                    && !Proxy.TryNormalize("127.0.0.1:70000", out sc, out hp) && !Proxy.TryNormalize("ftp://127.0.0.1:21", out sc, out hp)
+                    && !Proxy.TryNormalize("127.0.0.1:9150; DIRECT", out sc, out hp) && !Proxy.TryNormalize("", out sc, out hp);
+                check("proxy-address-parsing", norm, "forms «host:port», socks5://, http(s)://, IPv6, equality; rejected: no port, 0, 70000, ftp://, PAC tail, empty");
+
+                // окно настроек — без показа: логика «Сохранить» (профиль самопроверки; в конце — значения по умолчанию)
+                bool sfStart, sfKeptOpen, sfSaved, sfReopened, sfOff, sfRestored;
+                using (SettingsForm sf = new SettingsForm(config, tray.Language, scale, appIcon))
+                {
+                    sfStart = sf.ProxyEnabled && sf.AddressText == Proxy.DefaultAddress;
+                    sf.AddressText = "127.0.0.1:abc";
+                    sf.ClickOk();
+                    sfKeptOpen = sf.ErrorShown && config.GetInt(Proxy.EnabledKey, 1) == 1;
+                    sf.AddressText = "http://127.0.0.1:8080";
+                    sf.ClickOk();
+                    sfSaved = sf.ProxyChanged && config.GetInt(Proxy.EnabledKey, 1) == 1 && config.GetString(Proxy.AddressKey, "") == "http://127.0.0.1:8080";
+                }
+                using (SettingsForm sf = new SettingsForm(config, tray.Language, scale, appIcon))
+                {
+                    sfReopened = sf.AddressText == "http://127.0.0.1:8080" && sf.ProxyEnabled;
+                    sf.SetProxyEnabled(false);
+                    sf.ClickOk();
+                    sfOff = sf.ProxyChanged && config.GetInt(Proxy.EnabledKey, 1) == 0 && config.GetString(Proxy.AddressKey, "") == "http://127.0.0.1:8080";
+                }
+                using (SettingsForm sf = new SettingsForm(config, tray.Language, scale, appIcon))
+                {
+                    sf.AddressText = Proxy.DefaultAddress;
+                    sf.ClickOk();     // галочка была выключена — сначала включится адрес, программа остаётся выключенной
+                    bool unchangedWhileOff = !sf.ProxyChanged && config.GetInt(Proxy.EnabledKey, 1) == 0;
+                    sf.SetProxyEnabled(true);
+                    sf.ClickOk();
+                    sfRestored = unchangedWhileOff && sf.ProxyChanged && config.GetInt(Proxy.EnabledKey, 1) == 1 && config.GetString(Proxy.AddressKey, "") == Proxy.DefaultAddress;
+                }
+                check("settings-form-logic", sfStart && sfKeptOpen && sfSaved && sfReopened && sfOff && sfRestored,
+                    "start=" + sfStart + ", bad address keeps open=" + sfKeptOpen + ", saved=" + sfSaved + ", reopened=" + sfReopened + ", off keeps address=" + sfOff + ", restored=" + sfRestored);
 
                 // настоящий крестик: системная команда закрытия -> в трей, процесс живёт
                 ShowFromTray();

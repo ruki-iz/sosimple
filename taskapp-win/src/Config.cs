@@ -1,4 +1,4 @@
-// Настройки программы: ключ=значение в ini-файле (размер и положение окна).
+// Настройки программы: ключ=значение в ini-файле (размер и положение окна, прокси).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -39,16 +39,37 @@ namespace Sosimple
             return fallback;
         }
 
-        public void SetInt(string key, int value)
+        public string GetString(string key, string fallback)
+        {
+            string s;
+            if (values.TryGetValue(key, out s) && !string.IsNullOrWhiteSpace(s)) return s.Trim();
+            return fallback;
+        }
+
+        // обе возвращают false, если записать не удалось (значения в памяти всё равно обновлены)
+
+        public bool SetInt(string key, int value)
         {
             values[key] = value.ToString(CultureInfo.InvariantCulture);
+            return Save();
+        }
+
+        public bool SetString(string key, string value)
+        {
+            values[key] = value ?? "";
+            return Save();
+        }
+
+        bool Save()
+        {
             try
             {
                 List<string> lines = new List<string>();
                 foreach (KeyValuePair<string, string> kv in values) lines.Add(kv.Key + "=" + kv.Value);
                 File.WriteAllLines(path, lines.ToArray(), Encoding.UTF8);
+                return true;
             }
-            catch { }
+            catch { return false; }
         }
     }
 }

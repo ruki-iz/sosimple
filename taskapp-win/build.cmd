@@ -64,7 +64,7 @@ rem [5/6] компиляция
   /resource:"%OBJ%\app.ico",Sosimple.app ^
   /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll ^
   /r:"%PKGCORE%" /r:"%PKGWINFORMS%" ^
-  "%PROJECT%src\Program.cs" "%PROJECT%src\MainForm.cs" "%PROJECT%src\Tray.cs" "%PROJECT%src\Config.cs" "%PROJECT%src\Trace.cs" "%OBJ%\AssemblyInfo.cs" || exit /b 1
+  "%PROJECT%src\Program.cs" "%PROJECT%src\MainForm.cs" "%PROJECT%src\SettingsForm.cs" "%PROJECT%src\Tray.cs" "%PROJECT%src\Proxy.cs" "%PROJECT%src\Config.cs" "%PROJECT%src\Trace.cs" "%OBJ%\AssemblyInfo.cs" || exit /b 1
 echo [5/6] compiled: OK
 
 rem [6/6] dist + сверка встроенной страницы с index.html

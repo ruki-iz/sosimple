@@ -1,9 +1,10 @@
 // Значок в области уведомлений. Виден, пока окно скрыто.
-// Меню: Открыть / Запускать вместе с Windows (галочка) / Выйти.
+// Меню: Открыть / Настройки… (прокси) / Запускать вместе с Windows (галочка) / Выйти.
 // Напоминание страницы (мигающий заголовок «⏰ …» / «⚠️ …») показывается красной точкой
 // на значке, текстом всплывающей подсказки и — для нового напоминания при скрытом окне —
 // уведомлением Windows.
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -16,7 +17,7 @@ namespace Sosimple
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         readonly NotifyIcon icon;
         readonly ContextMenuStrip menu;
-        readonly ToolStripMenuItem miOpen, miAutostart, miExit;
+        readonly ToolStripMenuItem miOpen, miSettings, miAutostart, miExit;
         readonly Icon normalIcon, alertIcon;
         readonly string runValueName;
         string lang = "ru";
@@ -24,6 +25,7 @@ namespace Sosimple
         bool hintShown;
 
         public event Action OpenRequested;
+        public event Action SettingsRequested;
         public event Action ExitRequested;
 
         public bool IconVisible { get { return icon.Visible; } }
@@ -31,6 +33,13 @@ namespace Sosimple
         public bool AlertShown { get; private set; }
         /// <summary>Язык меню: "ru" или "en".</summary>
         public string Language { get { return lang; } }
+        /// <summary>Подписи пунктов меню по порядку (для самопроверки).</summary>
+        public string[] MenuTexts()
+        {
+            List<string> r = new List<string>();
+            foreach (ToolStripItem it in menu.Items) if (!(it is ToolStripSeparator)) r.Add(it.Text);
+            return r.ToArray();
+        }
         public string AutostartCommand { get { return "\"" + Application.ExecutablePath + "\" --background"; } }
 
         public TrayIcon(Icon baseIcon, Image baseImage, string autostartValueName)
@@ -44,12 +53,15 @@ namespace Sosimple
             menu = new ContextMenuStrip();
             miOpen = new ToolStripMenuItem();
             miOpen.Click += delegate { if (OpenRequested != null) OpenRequested(); };
+            miSettings = new ToolStripMenuItem();
+            miSettings.Click += delegate { if (SettingsRequested != null) SettingsRequested(); };
             miAutostart = new ToolStripMenuItem();
             miAutostart.Click += delegate { SetAutostart(!GetAutostart()); miAutostart.Checked = GetAutostart(); };
             miExit = new ToolStripMenuItem();
             miExit.Click += delegate { if (ExitRequested != null) ExitRequested(); };
             menu.Items.Add(miOpen);
             menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(miSettings);
             menu.Items.Add(miAutostart);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(miExit);
@@ -73,6 +85,7 @@ namespace Sosimple
         void UpdateTexts()
         {
             miOpen.Text = T("Открыть", "Open");
+            miSettings.Text = T("Настройки…", "Settings…");
             miAutostart.Text = T("Запускать вместе с Windows", "Start with Windows");
             miExit.Text = T("Выйти", "Exit");
             if (!AlertShown) icon.Text = T("Задачи", "Tasks");

@@ -1,5 +1,6 @@
 // Sosimple — обёртка страницы index.html для Windows: окно + значок в области уведомлений.
 // Точка входа: один экземпляр (повторный запуск показывает уже открытое окно).
+// Меню значка: Открыть / Настройки (прокси; после смены программа перезапускается) / Запускать вместе с Windows / Выйти.
 // Ключи:
 //   --background      старт свернутым в трей (автозапуск с Windows)
 //   --selftest [лог]  самопроверка без видимого окна; результат — JSON, код возврата 0/1
@@ -32,6 +33,8 @@ namespace Sosimple
             if (string.IsNullOrWhiteSpace(dataDir)) dataDir = null;
             string suffix = selftest ? ".Selftest" : (dataDir != null ? ".Sandbox" : "");
 
+            int exitCode = 0;
+            bool restart = false, restartHidden = false;
             bool created;
             using (Mutex mutex = new Mutex(true, MutexName + suffix, out created))
             {
@@ -82,10 +85,24 @@ namespace Sosimple
                     {
                         Application.Run(form);
                     }
-                    Trace.Line("цикл сообщений завершён, код " + form.ExitCode);
-                    return form.ExitCode;
+                    Trace.Line("цикл сообщений завершён, код " + form.ExitCode + ", перезапуск=" + form.RestartRequested);
+                    restart = form.RestartRequested;
+                    restartHidden = form.RestartHidden;
+                    exitCode = form.ExitCode;
                 }
             }
+            // Перезапуск (сменился прокси в настройках) — когда мьютекс уже освобождён: новый экземпляр
+            // станет единственным. Ключ --background возвращает программу в трей, если окно было скрыто.
+            if (restart)
+            {
+                try
+                {
+                    Trace.Line("перезапуск: старт нового экземпляра (скрыто=" + restartHidden + ")");
+                    Process.Start(new ProcessStartInfo(Application.ExecutablePath, restartHidden ? "--background" : "") { UseShellExecute = false });
+                }
+                catch (Exception ex) { Trace.Line("перезапуск не удался: " + ex.Message); }
+            }
+            return exitCode;
         }
 
         static int IndexOf(string[] args, string name)
